@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// 1% Better — Firestore security rules.
+//  * Private data (habits, completions, journal, challenges) is readable and writable only by its owner.
+//  * XP, achievements, daily progress, entitlements, public profiles, friendships and groups are
+//    written only by Cloud Functions (Admin SDK bypasses rules), so clients can't award themselves anything.
+//  * Shared data is visible only to accepted friends, and only the fields the owner chose to share.
+//  * Journal entries are never readable by anyone but their owner.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isOwner(uid) { return signedIn() && me() == uid; }
+    function newData() { return request.resource.data; }
+    function ownsNew() { return signedIn() && newData().userId == me(); }
+    function ownsExisting() { return signedIn() && resource.data.userId == me(); }
+    function isDate(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function isMillis(t) { return t is int && t > 0; }
+    function unchangedOwner() { return resource == null || resource.data.userId == newData().userId; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function onlyKeys(keys) { return newData().keys().hasOnly(keys); }
+
+    // ---------- Profile ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && newData().userId == uid
+        && onlyKeys(['userId', 'name', 'email', 'createdAt', 'timezone', 'updatedAt', 'preferences', 'sharing', 'fcmTokens'])
+        && str(newData().name, 40);
+      // Server-owned fields (stats, subscriptionStatus) can never be changed by the app.
+      allow update: if isOwner(uid) && newData().userId == uid
+        && !newData().diff(resource.data).affectedKeys().hasAny(['stats', 'subscriptionStatus', 'friendCode'])
+        && str(newData().name, 40);
+      allow delete: if false;
+    }
+
+    // ---------- Habits ----------
+    match /habits/{habitId} {
+      allow read: if ownsExisting();
+      allow create, update: if ownsNew() && unchangedOwner()
+        && newData().habitId == habitId
+        && str(newData().title, 60) && newData().title.size() > 0
+        && str(newData().description, 500) && str(newData().notes, 1000)
+        && newData().category in ['HEALTH', 'FITNESS', 'LEARNING', 'PRODUCTIVITY', 'MINDFULNESS', 'FINANCE', 'RELATIONSHIPS', 'LIFESTYLE', 'PERSONAL_DEVELOPMENT']
+        && newData().difficulty in ['EASY', 'MEDIUM', 'HARD']
+        && newData().status in ['ACTIVE', 'PAUSED', 'ARCHIVED']
+        && newData().frequencyType in ['DAILY', 'WEEKDAYS', 'TIMES_PER_WEEK', 'DATES']
+        && isDate(newData().startDate) && isMillis(newData().updatedAt) && newData().deleted is bool;
+      allow delete: if false; // soft delete only, so other devices learn about it
+    }
+
+    // ---------- Completions ----------
+    // Doc id = {uid}_{habitId}_{date}: one per habit per day, so retries can't duplicate.
+    match /habit_completions/{docId} {
+      allow read: if ownsExisting();
+      allow create, update: if ownsNew() && unchangedOwner()
+        && isDate(newData().completionDate)
+        && newData().completionId == newData().habitId + '_' + newData().completionDate
+        && docId == me() + '_' + newData().completionId
+        && !newData().keys().hasAny(['xpEarned', 'verified'])
+        && str(newData().notes, 500) && isMillis(newData().updatedAt) && newData().deleted is bool
+        && exists(/databases/$(database)/documents/habits/$(newData().habitId))
+        && get(/databases/$(database)/documents/habits/$(newData().habitId)).data.userId == me();
+      allow delete: if false;
+    }
+
+    // ---------- Journal (owner only, always) ----------
+    match /journal_entries/{entryId} {
+      allow read: if ownsExisting();
+      allow create, update: if ownsNew() && unchangedOwner() && newData().entryId == entryId && isDate(newData().date)
+        && str(newData().content, 10000) && str(newData().accomplished, 4000) && str(newData().learned, 4000)
+        && str(newData().improve, 4000) && str(newData().gratitude, 4000) && isMillis(newData().updatedAt);
+      allow delete: if false;
+    }
+
+    // ---------- Challenges ----------
+    match /challenges/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /user_challenges/{docId} {
+      allow read: if ownsExisting();
+      allow create, update: if ownsNew() && unchangedOwner() && docId == me() + '_' + newData().id
+        && isDate(newData().date) && newData().status in ['COMPLETED', 'SKIPPED'] && isMillis(newData().updatedAt);
+      allow delete: if false;
+    }
+    match /custom_challenges/{id} {
+      allow read: if ownsExisting();
+      allow create, update: if ownsNew() && unchangedOwner() && str(newData().title, 80);
+      allow delete: if false;
+    }
+
+    // ---------- Server-owned, owner-readable ----------
+    match /achievements/{id} { allow read: if signedIn(); allow write: if false; }
+    match /user_achievements/{docId} { allow read: if ownsExisting(); allow write: if false; }
+    match /xp_events/{docId} { allow read: if ownsExisting(); allow write: if false; }
+    match /daily_progress/{docId} { allow read: if ownsExisting(); allow write: if false; }
+    match /notifications/{docId} { allow read: if ownsExisting(); allow write: if false; }
+    match /entitlements/{uid} { allow read: if isOwner(uid); allow write: if false; }
+
+    // ---------- Social (read-only for clients; written by callable functions) ----------
+    function friendshipId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function areFriends(other) {
+      return exists(/databases/$(database)/documents/friendships/$(friendshipId(me(), other)))
+        && get(/databases/$(database)/documents/friendships/$(friendshipId(me(), other))).data.status == 'accepted';
+    }
+
+    match /public_profiles/{uid} {
+      allow read: if isOwner(uid) || (signedIn() && resource.data.visible == true && areFriends(uid));
+      allow write: if false;
+    }
+    match /friendships/{id} {
+      allow read: if signedIn() && me() in resource.data.participants;
+      allow write: if false;
+    }
+    match /groups/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow write: if false;
+    }
+    match /friend_codes/{code} { allow read, write: if false; }
+    match /purchase_tokens/{token} { allow read, write: if false; }
+    match /reports/{id} { allow read, write: if false; }
+    match /blocks/{id} { allow read, write: if false; }
+  }
+}
