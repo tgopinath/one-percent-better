@@ -10,6 +10,7 @@ import com.onepercent.app.data.prefs.SettingsStore
 import com.onepercent.app.data.repo.GrowthRepository
 import com.onepercent.app.data.repo.GrowthSnapshot
 import com.onepercent.app.data.repo.HabitRepository
+import com.onepercent.app.data.repo.ShieldRepository
 import com.onepercent.app.ui.common.UiState
 import com.onepercent.app.ui.common.asUiState
 import com.onepercent.app.ui.components.HabitRow
@@ -19,6 +20,7 @@ import com.onepercent.app.ui.navigation.HabitHistoryRoute
 import com.onepercent.domain.content.HabitColors
 import com.onepercent.domain.content.HabitIcons
 import com.onepercent.domain.content.HabitTemplates
+import com.onepercent.domain.logic.HabitStrength
 import com.onepercent.domain.logic.PeriodProgress
 import com.onepercent.domain.logic.Schedule
 import com.onepercent.domain.logic.Streak
@@ -60,7 +62,10 @@ class HabitListViewModel @Inject constructor(
         fun rows(status: HabitStatus) = s.habits.filter { it.status == status }.map { h ->
             val dates = s.calc.doneDates(h.id)
             val ws = Schedule.weekStart(s.today)
-            HabitRow(h, s.calc.isDone(h.id, s.today), StreakCalculator.forHabit(h, dates, s.today), dates.count { !it.isBefore(ws) })
+            HabitRow(
+                h, s.calc.isDone(h.id, s.today), StreakCalculator.forHabit(h, dates, s.today, s.shields), dates.count { !it.isBefore(ws) },
+                strength = HabitStrength.percent(HabitStrength.score(h, dates, s.today, s.shields)),
+            )
         }
         HabitListData(rows(HabitStatus.ACTIVE), rows(HabitStatus.PAUSED), rows(HabitStatus.ARCHIVED), prefs.isPremium(time.now()))
     }.asUiState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
@@ -186,6 +191,12 @@ data class HabitDetailData(
     val allTime: PeriodProgress,
     val doneDates: Set<LocalDate>,
     val today: LocalDate,
+    /** Habit strength 0f..1f and its last 60 days for the trend chart. */
+    val strength: Float = 0f,
+    val strengthTrend: List<Float> = emptyList(),
+    /** Change in strength, in points, over the last 30 days (positive = growing). */
+    val strengthChange: Int = 0,
+    val shieldedDates: Set<LocalDate> = emptySet(),
 )
 
 @HiltViewModel
@@ -211,9 +222,14 @@ class HabitDetailViewModel @Inject constructor(
 fun detail(s: GrowthSnapshot, id: String): HabitDetailData? {
     val h = s.habits.firstOrNull { it.id == id } ?: return null
     val dates = s.calc.doneDates(h.id)
+    val series = HabitStrength.series(h, dates, s.today, s.shields)
+    val trend = HabitStrength.trend(series, 60)
+    val strength = series.lastOrNull()?.score ?: 0f
+    val monthAgo = series.getOrNull(series.size - 31)?.score ?: 0f
+    val first = s.today.withDayOfMonth(1)
     return HabitDetailData(
         habit = h,
-        streak = StreakCalculator.forHabit(h, dates, s.today),
+        streak = StreakCalculator.forHabit(h, dates, s.today, s.shields),
         doneToday = h.id.let { s.calc.isDone(it, s.today) },
         total = dates.size,
         week = s.calc.habitRate(h, s.today.minusDays(6), s.today, s.today),
@@ -221,16 +237,29 @@ fun detail(s: GrowthSnapshot, id: String): HabitDetailData? {
         allTime = s.calc.habitRate(h, h.startDate, s.today, s.today),
         doneDates = dates,
         today = s.today,
+        strength = strength,
+        strengthTrend = trend,
+        strengthChange = HabitStrength.percent(strength) - HabitStrength.percent(monthAgo),
+        shieldedDates = (0 until s.today.lengthOfMonth()).map { first.plusDays(it.toLong()) }.filter { s.shields.covers(it) }.toSet(),
     )
 }
 
 // ---------- History ----------
 
-data class HistoryDay(val date: LocalDate, val due: Boolean, val done: Boolean, val note: String, val editable: Boolean)
+data class HistoryDay(
+    val date: LocalDate,
+    val due: Boolean,
+    val done: Boolean,
+    val note: String,
+    val editable: Boolean,
+    /** Name of the streak shield covering this day, if any. */
+    val shield: String? = null,
+)
 
 @HiltViewModel
 class HabitHistoryViewModel @Inject constructor(
     handle: SavedStateHandle,
+    shields: ShieldRepository,
     private val habits: HabitRepository,
     private val time: TimeProvider,
 ) : ViewModel() {
@@ -239,13 +268,13 @@ class HabitHistoryViewModel @Inject constructor(
 
     val habit = habits.habit(habitId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val state: StateFlow<UiState<List<HistoryDay>>> = combine(habits.habit(habitId), habits.completionsFor(habitId), limit) { h, comps, n ->
+    val state: StateFlow<UiState<List<HistoryDay>>> = combine(habits.habit(habitId), habits.completionsFor(habitId), limit, shields.state) { h, comps, n, sh ->
         if (h == null) return@combine emptyList()
         val byDate: Map<LocalDate, Completion> = comps.associateBy { it.date }
         val today = time.today()
         (0 until n).map { today.minusDays(it.toLong()) }.filter { !it.isBefore(h.startDate) }.map { d ->
             val due = if (h.frequency.isFlexible) Schedule.isActiveOn(h, d) else Schedule.isDueOn(h, d)
-            HistoryDay(d, due, d in byDate, byDate[d]?.notes.orEmpty(), editable = !d.isBefore(today.minusDays(7)))
+            HistoryDay(d, due, d in byDate, byDate[d]?.notes.orEmpty(), editable = !d.isBefore(today.minusDays(7)), shield = sh.calendar.shieldOn(d)?.name)
         }
     }.asUiState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
 

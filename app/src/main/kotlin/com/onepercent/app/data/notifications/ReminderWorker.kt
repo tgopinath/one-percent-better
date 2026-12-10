@@ -82,7 +82,8 @@ class ReminderWorker @AssistedInject constructor(
                 post("Your 1% improvement is waiting", "${day.remaining} habit${if (day.remaining == 1) "" else "s"} left today.", NotificationHelper.CH_NUDGES, "nudge", "home", 1002)
             Nudge.EVENING -> {
                 val outcome = StreakCalculator.dayOutcome(day, s.challengeDoneToday, s.commitment)
-                val streakAtRisk = prefs.streaks && s.streak.current >= 3 && outcome != StreakCalculator.DayOutcome.SUCCESS
+                // No "streak at risk" alert on a shielded day: the shield already protects it.
+                val streakAtRisk = prefs.streaks && s.streak.current >= 3 && outcome == StreakCalculator.DayOutcome.MISSED
                 val wroteToday = s.journal.any { it.date == s.today }
                 when {
                     streakAtRisk -> post("You're on a ${s.streak.current}-day streak", "Keep going! One habit tonight keeps it alive.", NotificationHelper.CH_STREAKS, "streak", "home", 1003)

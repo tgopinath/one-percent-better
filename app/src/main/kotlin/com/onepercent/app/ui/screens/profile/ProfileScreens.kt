@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
@@ -167,6 +168,7 @@ fun ProfileScreen(
     onFriends: () -> Unit,
     onHelp: () -> Unit,
     contentPadding: PaddingValues,
+    onShields: () -> Unit = {},
     vm: ProfileViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -215,6 +217,8 @@ fun ProfileScreen(
                     }
                 }
                 Group {
+                    SettingRow(Icons.Rounded.Shield, "Streak shields", "Festivals, exams, travel and sick days", onClick = onShields)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(Icons.Rounded.Groups, "Friends & groups", "Accountability, leaderboards, invites", onClick = onFriends)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(Icons.Rounded.WorkspacePremium, "Subscription", if (d.isPremium) "Premium" else "Free plan", onClick = onPlans)

@@ -66,6 +66,7 @@ import com.onepercent.app.ui.screens.progress.InsightsScreen
 import com.onepercent.app.ui.screens.progress.MonthlyAnalyticsScreen
 import com.onepercent.app.ui.screens.progress.ProgressScreen
 import com.onepercent.app.ui.screens.progress.WeeklyAnalyticsScreen
+import com.onepercent.app.ui.screens.shields.ShieldsScreen
 import com.onepercent.app.ui.screens.social.FriendProfileScreen
 import com.onepercent.app.ui.screens.social.FriendsScreen
 import com.onepercent.app.ui.screens.social.GroupsScreen
@@ -90,6 +91,7 @@ fun NavHostController.openTarget(target: String) {
         target == "journal" -> navigate(JournalEditRoute())
         target == "achievements" -> navigate(AchievementsRoute)
         target == "friends" -> navigate(FriendsRoute)
+        target == "shields" -> navigate(ShieldsRoute)
         target.startsWith("habit:") -> navigate(HabitDetailRoute(target.removePrefix("habit:")))
     }
 }
@@ -150,6 +152,7 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
                     onNotifications = { nav.navigate(NotificationsRoute) },
                     onProfile = { nav.goTab(Tab.PROFILE) },
                     contentPadding = tabPad,
+                    onShields = { nav.navigate(ShieldsRoute) },
                 )
             }
             composable<HabitsRoute> {
@@ -174,6 +177,7 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
                     onEdit = { nav.navigate(EditProfileRoute) }, onSettings = { nav.navigate(SettingsRoute) },
                     onAchievements = { nav.navigate(AchievementsRoute) }, onPlans = { nav.navigate(PlansRoute) },
                     onFriends = { nav.navigate(FriendsRoute) }, onHelp = { nav.navigate(HelpRoute) }, contentPadding = tabPad,
+                    onShields = { nav.navigate(ShieldsRoute) },
                 )
             }
 
@@ -205,6 +209,7 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
             composable<GroupsRoute> { GroupsScreen(back) }
             composable<LeaderboardRoute> { LeaderboardScreen(back) }
 
+            composable<ShieldsRoute> { ShieldsScreen(back) }
             composable<NotificationsRoute> { NotificationCenterScreen(back, onTarget = { nav.openTarget(it) }) }
 
             composable<EditProfileRoute> { EditProfileScreen(back) }

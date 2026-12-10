@@ -10,6 +10,8 @@ data class DayProgress(
     /** Habits counted for the day (due habits plus flexible habits done that day). */
     val total: Int,
     val completed: Int,
+    /** A streak shield covers this day: falling short doesn't break the overall streak. */
+    val shielded: Boolean = false,
 ) {
     val percent: Int get() = if (total == 0) 0 else (completed * 100) / total
     val remaining: Int get() = (total - completed).coerceAtLeast(0)
@@ -24,15 +26,20 @@ data class PeriodProgress(
 
 /**
  * Every number here is computed from real completion records; nothing is estimated.
+ * Missed slots on shielded days are left out of percentages; done slots still count.
  */
 class ProgressCalculator private constructor(
     private val habits: List<Habit>,
     private val byHabit: Map<String, Set<LocalDate>>,
+    val shields: ShieldCalendar,
 ) {
-    constructor(habits: List<Habit>, completions: List<Completion>) : this(
+    constructor(habits: List<Habit>, completions: List<Completion>, shields: ShieldCalendar = ShieldCalendar.NONE) : this(
         habits,
         completions.groupBy { it.habitId }.mapValues { (_, list) -> list.mapTo(HashSet()) { it.date } },
+        shields,
     )
+
+    fun isShielded(date: LocalDate): Boolean = shields.covers(date)
 
     fun doneDates(habitId: String): Set<LocalDate> = byHabit[habitId].orEmpty()
 
@@ -49,7 +56,7 @@ class ProgressCalculator private constructor(
                 if (completed) done++
             }
         }
-        return DayProgress(date, total, done)
+        return DayProgress(date, total, done, shields.covers(date))
     }
 
     /**
@@ -71,7 +78,7 @@ class ProgressCalculator private constructor(
                     val rangeStart = maxOf(weekStart, from)
                     val rangeEnd = minOf(weekEnd, end)
                     val days = generateSequence(rangeStart) { it.plusDays(1) }.takeWhile { !it.isAfter(rangeEnd) }.toList()
-                    val active = days.count { Schedule.isActiveOn(h, it) }
+                    val active = days.count { Schedule.isActiveOn(h, it) && !shields.covers(it) }
                     if (active > 0) {
                         val target = Math.ceil(f.times * active / 7.0).toInt().coerceAtMost(f.times)
                         val hits = days.count { isDone(h.id, it) && Schedule.isActiveOn(h, it) }
@@ -84,8 +91,7 @@ class ProgressCalculator private constructor(
                 var d = from
                 while (!d.isAfter(end)) {
                     if (Schedule.isDueOn(h, d)) {
-                        slots++
-                        if (isDone(h.id, d)) done++
+                        if (isDone(h.id, d)) { slots++; done++ } else if (!shields.covers(d)) slots++
                     }
                     d = d.plusDays(1)
                 }
@@ -96,5 +102,5 @@ class ProgressCalculator private constructor(
 
     /** Per-habit completion rate over a period (for best / most-missed habit). */
     fun habitRate(habit: Habit, from: LocalDate, to: LocalDate, today: LocalDate): PeriodProgress =
-        ProgressCalculator(listOf(habit), byHabit).period(from, to, today)
+        ProgressCalculator(listOf(habit), byHabit, shields).period(from, to, today)
 }

@@ -48,6 +48,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object NotificationsRoute
 
+@Serializable data object ShieldsRoute
+
 @Serializable data object EditProfileRoute
 @Serializable data object SettingsRoute
 @Serializable data object NotificationSettingsRoute

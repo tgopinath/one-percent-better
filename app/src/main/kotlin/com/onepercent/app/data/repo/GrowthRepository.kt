@@ -8,6 +8,7 @@ import com.onepercent.domain.logic.AchievementStats
 import com.onepercent.domain.logic.DayProgress
 import com.onepercent.domain.logic.Level
 import com.onepercent.domain.logic.ProgressCalculator
+import com.onepercent.domain.logic.ShieldCalendar
 import com.onepercent.domain.logic.Streak
 import com.onepercent.domain.logic.StreakCalculator
 import com.onepercent.domain.logic.XpRules
@@ -44,6 +45,8 @@ data class GrowthSnapshot(
     val journal: List<JournalEntry>,
     val commitment: Int,
     val firstDay: LocalDate,
+    /** Accepted streak shields; streaks, strength and percentages all skip missed days inside them. */
+    val shields: ShieldCalendar = ShieldCalendar.NONE,
 ) {
     val improvementsToday: Int get() = todayProgress.completed + if (challengeDoneToday) 1 else 0
     val dayTarget: Int get() = minOf(commitment, todayProgress.total.coerceAtLeast(1))
@@ -56,12 +59,12 @@ class GrowthRepository @Inject constructor(
     private val settings: SettingsStore,
     private val time: TimeProvider,
 ) {
-    private data class Core(val habits: List<Habit>, val completions: List<Completion>, val xp: List<XpEvent>)
+    private data class Core(val habits: List<Habit>, val completions: List<Completion>, val xp: List<XpEvent>, val shields: ShieldCalendar)
     private data class Extra(val unlocked: Map<String, Long>, val challengeDays: Set<LocalDate>, val challengeCount: Int, val journal: List<JournalEntry>, val commitment: Int)
 
     val snapshot: Flow<GrowthSnapshot> = combine(
-        combine(db.habits().observeAll(), db.completions().observeAll(), db.xp().observeAll()) { h, c, x ->
-            Core(h.map { it.toDomain() }, c.map { it.toDomain() }, x.map { it.toDomain() })
+        combine(db.habits().observeAll(), db.completions().observeAll(), db.xp().observeAll(), db.shields().observeAll(), db.users().observe()) { h, c, x, sh, u ->
+            Core(h.map { it.toDomain() }, c.map { it.toDomain() }, x.map { it.toDomain() }, ShieldMath.calendar(sh, u, time.zone(), time.today()))
         },
         combine(db.achievements().observeAll(), db.challenges().observeAll(), db.journal().observeAll(), settings.settings) { a, ch, j, s ->
             val done = ch.filter { it.status == ChallengeStatus.COMPLETED.name }
@@ -71,7 +74,7 @@ class GrowthRepository @Inject constructor(
 
     private fun build(core: Core, extra: Extra): GrowthSnapshot {
         val today = time.today()
-        val calc = ProgressCalculator(core.habits, core.completions)
+        val calc = ProgressCalculator(core.habits, core.completions, core.shields)
         val firstDay = StatsMath.firstDay(core.habits, today)
         val streak = StreakCalculator.overall(core.habits, calc, extra.challengeDays, extra.commitment, firstDay, today)
         val total = XpRules.total(core.xp)
@@ -94,6 +97,7 @@ class GrowthRepository @Inject constructor(
             journal = extra.journal,
             commitment = extra.commitment,
             firstDay = firstDay,
+            shields = core.shields,
         )
     }
 }

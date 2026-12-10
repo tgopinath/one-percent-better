@@ -92,5 +92,6 @@ object ChallengeCatalog {
             "Call rather than text.", "Ask about their week and really listen."),
     )
 
-    fun byId(id: String): Challenge? = all.firstOrNull { it.id == id }
+    /** Looks in the everyday catalog first, then the festival and exam-week themed sets. */
+    fun byId(id: String): Challenge? = all.firstOrNull { it.id == id } ?: ThemedChallenges.byId(id)
 }

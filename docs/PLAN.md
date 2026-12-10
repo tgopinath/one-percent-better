@@ -76,6 +76,42 @@ Every screen renders four states through the shared `UiState` pattern: loading, 
 | `user_achievements` | achievementId (PK), unlockedAt, seen, dirty |
 | `bookmarks` | articleId (PK), createdAt |
 | `notifications` | id (PK), title, message, type, createdAt, read |
+| `streak_shields` (v2) | id (PK), name, reason, festival, startDate, endDate, createdOn, themedChallenges, createdAt, updatedAt, deleted, dirty |
+
+**Schema versions and migrations.** Room schemas are exported to `app/schemas/`. v1 → v2 adds
+`streak_shields` (`MIGRATION_1_2` in `data/local/Migrations.kt`); nothing existing changes.
+`MigrationTest` builds a v1 database from `1.json`, upgrades it and checks the data survives and
+the result matches `2.json`. The app never uses destructive migration.
+
+### Streak shields
+
+* **Rule** (`core/domain/.../logic/Shields.kt`, mirrored in `firebase/functions/src/rules.ts`):
+  every calendar month adds 4 shield-days to a bank that holds at most 14; each shielded day costs
+  one day from the month it falls in (future months use their own grants); a shield is 1–14 days,
+  never overlaps another, starts no earlier than the day before it was created and at most 180
+  days ahead. Shields are replayed in creation order and any that would overspend is ignored, so
+  hand-edited data can't stretch the allowance.
+* **Effect**: a missed due day inside a shield is skipped (like a rest or paused day) by per-habit
+  streaks, the overall 1% streak, percentages and habit strength. Done days still count. Nothing
+  else changes: perfect days still need every due habit, and XP still needs real check-ins.
+* **Why free and capped, not earned**: earning shields from streaks would reward the people who
+  need them least, and a bank cap stops stockpiling. Four a month covers a long weekend or a
+  short festival every month; saving for three to four months covers Navaratri or an exam
+  fortnight. Ramzan is longer than one shield, so the app suggests covering the days that matter
+  most and pausing individual habits for longer breaks.
+* **Festival dates**: not hard-coded (most follow lunar or solar calendars). The user picks the
+  range; the app suggests the name, a typical length and, only for Christmas, the fixed date. No
+  2027 date table is shipped because none of the dates were verified against a published source.
+* **Sync**: shields live in `users/{uid}.preferences.shields` (owner-writable today, so no rules
+  change). Cloud Functions re-check the allowance before counting them in server streaks.
+
+### Home-screen widgets
+
+Glance widgets in `app/.../widget/`: *Today* (habits with check-off, streak flames, XP/level) and
+*Single habit* (tap-to-complete + streak, configured with `HabitWidgetConfigActivity`). Both read
+the same `GrowthSnapshot` as the screens and complete habits through `HabitRepository.toggle`.
+`WidgetUpdater` redraws them when Room tables change (debounced) and books a WorkManager job for
+one minute past local midnight; time-zone and clock changes reschedule it.
 
 ### Remote (Firestore) — collections from the brief
 `users`, `habits`, `habit_completions`, `daily_progress`, `challenges`, `user_challenges`,

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +108,9 @@ fun MonthHeatmap(
     weekdayLabels: List<String> = listOf("M", "T", "W", "T", "F", "S", "S"),
     selectedDay: Int? = null,
     onDayClick: ((Int) -> Unit)? = null,
+    /** Days drawn with an outline in [markColor] (e.g. streak-shielded days). */
+    marked: (Int) -> Boolean = { false },
+    markColor: Color = Color.Unspecified,
 ) {
     val heat = OnePercentTheme.colors.heat
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -123,11 +127,13 @@ fun MonthHeatmap(
                         val lvl = levels(day)
                         val bg = if (lvl < 0) Color.Transparent else heat.getOrElse(lvl) { heat.last() }
                         val selected = selectedDay == day
+                        val isMarked = markColor != Color.Unspecified && marked(day)
                         Box(
                             Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(bg)
                                 .then(if (lvl < 0) Modifier.background(OnePercentTheme.colors.track.copy(alpha = 0.4f)) else Modifier)
+                                .then(if (isMarked) Modifier.border(2.dp, markColor, RoundedCornerShape(8.dp)) else Modifier)
                                 .then(if (onDayClick != null) Modifier.clickable { onDayClick(day) } else Modifier)
-                                .semantics { contentDescription = "Day $day, level $lvl" },
+                                .semantics { contentDescription = "Day $day, level $lvl" + if (isMarked) ", shielded" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

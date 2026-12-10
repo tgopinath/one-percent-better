@@ -53,6 +53,8 @@ data class MonthStats(
     val activeDays: Int,
     val completions: Int,
     val xp: Int,
+    /** Days of the month covered by a streak shield. */
+    val shieldedDays: Set<Int> = emptySet(),
 )
 
 data class YearStats(val completions: Int, val activeDays: Int, val longestStreak: Int, val totalXp: Int, val milestones: List<Int>, val unlocked: Int)
@@ -100,7 +102,7 @@ class ProgressViewModel @Inject constructor(
             val perDay = (0..6).map { from.plusDays(it.toLong()) }.map { d -> d to s.calc.day(d).let { if (d.isAfter(s.today) || it.total == 0) 0f else it.completed / it.total.toFloat() } }
             val active = s.habits.filter { h -> days.any { Schedule.isActiveOn(h, it) } }
             val rates = active.map { HabitRate(it, s.calc.habitRate(it, from, s.today, s.today)) }.filter { it.rate.slots > 0 }.sortedByDescending { it.rate.percent }
-            val missed = active.filter { !it.frequency.isFlexible }.map { h -> h to days.count { Schedule.isDueOn(h, it) && !s.calc.isDone(h.id, it) && it != s.today } }.filter { it.second > 0 }.sortedByDescending { it.second }
+            val missed = active.filter { !it.frequency.isFlexible }.map { h -> h to days.count { Schedule.isDueOn(h, it) && !s.calc.isDone(h.id, it) && it != s.today && !s.calc.isShielded(it) } }.filter { it.second > 0 }.sortedByDescending { it.second }
             return WeekStats(
                 from, to, s.calc.period(from, to, s.today), s.calc.period(from.minusDays(7), from.minusDays(1), s.today),
                 days.count { s.calc.day(it).completed > 0 }, elapsed, perDay, rates, missed,
@@ -123,6 +125,7 @@ class ProgressViewModel @Inject constructor(
                 ym, s.calc.period(from, to, s.today), s.calc.period(prev.atDay(1), prev.atEndOfMonth(), s.today), levels, trend,
                 inMonth.map { it.date }.distinct().size, inMonth.size,
                 s.xpEvents.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }.sumOf { it.amount },
+                (1..ym.lengthOfMonth()).filter { s.shields.covers(ym.atDay(it)) }.toSet(),
             )
         }
 

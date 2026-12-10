@@ -41,10 +41,13 @@ object Schedule {
 
     fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-    /** Number of completions the habit wants in the Monday–Sunday week containing [anyDay]. */
-    fun weekSlots(habit: Habit, anyDay: LocalDate): Int {
+    /**
+     * Number of completions the habit wants in the Monday–Sunday week containing [anyDay].
+     * Shielded days are left out, like paused days, so a shield lowers the week's target.
+     */
+    fun weekSlots(habit: Habit, anyDay: LocalDate, shields: ShieldCalendar = ShieldCalendar.NONE): Int {
         val start = weekStart(anyDay)
-        val days = (0L..6L).map { start.plusDays(it) }
+        val days = (0L..6L).map { start.plusDays(it) }.filter { !shields.covers(it) }
         val f = habit.frequency
         if (f is Frequency.TimesPerWeek) {
             val activeDays = days.count { isActiveOn(habit, it) }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.onepercent.app.ui.common.habitIcon
 import com.onepercent.app.ui.common.pretty
 import com.onepercent.designsystem.component.OpCard
+import com.onepercent.designsystem.component.ProgressBar
 import com.onepercent.designsystem.theme.OnePercentTheme
 import com.onepercent.designsystem.theme.Spacing
 import com.onepercent.domain.logic.Streak
@@ -51,6 +53,8 @@ data class HabitRow(
     val streak: Streak,
     /** For flexible habits: completions this week. */
     val weekCount: Int = 0,
+    /** Habit strength 0..100, shown in the habit list. Null hides it. */
+    val strength: Int? = null,
 )
 
 @Composable
@@ -76,6 +80,15 @@ fun HabitCard(row: HabitRow, onToggle: () -> Unit, onOpen: () -> Unit, modifier:
                     if (f is Frequency.TimesPerWeek) add("${row.weekCount}/${f.times} this week")
                 }.joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                row.strength?.let { pct ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Habit strength $pct percent" },
+                    ) {
+                        ProgressBar(pct / 100f, Modifier.width(72.dp), color = accent, height = 5.dp)
+                        Text("$pct% strong", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary)
+                    }
+                }
             }
             if (row.streak.current > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

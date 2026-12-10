@@ -44,9 +44,10 @@ class SyncWorker @AssistedInject constructor(
         val fs = FirebaseFirestore.getInstance()
         return try {
             push(fs, uid)
+            val shieldsChanged = syncShields(fs, uid)
             val pulled = pull(fs, uid)
             pullEntitlement(fs, uid)
-            if (pulled) growth.rebuildFromRecords()
+            if (pulled || shieldsChanged) growth.rebuildFromRecords()
             Result.success()
         } catch (t: Throwable) {
             if (runAttemptCount < 5) Result.retry() else Result.failure()
@@ -84,6 +85,32 @@ class SyncWorker @AssistedInject constructor(
             fs.collection("user_challenges").document("${uid}_${e.id}").set(RemoteMapping.userChallenge(uid, e)).await()
             db.challenges().markClean(e.id, e.updatedAt)
         }
+    }
+
+    /**
+     * Merges streak shields with the copy in the user document (last write wins per shield),
+     * then writes the merged list back if it differs. @return true when local shields changed.
+     */
+    private suspend fun syncShields(fs: FirebaseFirestore, uid: String): Boolean {
+        val ref = fs.collection("users").document(uid)
+        val snap = ref.get().await()
+        if (!snap.exists()) return false
+        val remote = RemoteMapping.shields(snap.get("preferences.shields"))
+        val local = db.shields().getAllWithDeleted().associateBy { it.id }
+        var changed = false
+        for (r in remote) {
+            val l = local[r.id]
+            if (l == null || r.updatedAt > l.updatedAt) { db.shields().upsert(r); changed = true }
+        }
+        // Old tombstones (removed future shields) don't need to travel forever.
+        val cutoff = time.now().toEpochMilli() - 90L * 24 * 60 * 60 * 1000
+        val merged = db.shields().getAllWithDeleted().filter { !it.deleted || it.updatedAt > cutoff }.sortedBy { it.id }
+        val remoteVersion = remote.associate { it.id to it.updatedAt }
+        if (merged.associate { it.id to it.updatedAt } != remoteVersion) {
+            ref.set(mapOf("preferences" to mapOf("shields" to merged.map(RemoteMapping::shield))), SetOptions.merge()).await()
+        }
+        db.shields().markAllClean()
+        return changed
     }
 
     /** @return true when anything changed locally. */

@@ -2,4 +2,14 @@
 <resources>
     <string name="app_name">1% Better</string>
     <string name="tagline">Become 1% better every day.</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Check off today\'s habits, see streaks and your level.</string>
+    <string name="widget_habit_label">Single habit</string>
+    <string name="widget_habit_description">One habit, one tap to complete, with its streak.</string>
+    <!-- Sample content for the widget picker previews. -->
+    <string name="widget_preview_level">Level 3 · Consistent</string>
+    <string name="widget_preview_habit_1">Read 10 pages</string>
+    <string name="widget_preview_habit_2">Drink water</string>
+    <string name="widget_preview_single">Meditate</string>
+    <string name="widget_preview_streak">12-day streak</string>
 </resources>

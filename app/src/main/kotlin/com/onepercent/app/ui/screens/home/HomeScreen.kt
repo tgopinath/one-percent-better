@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Badge
@@ -63,6 +64,8 @@ import com.onepercent.designsystem.component.Tag
 import com.onepercent.designsystem.theme.OnePercentTheme
 import com.onepercent.designsystem.theme.Spacing
 import com.onepercent.domain.logic.StreakCalculator
+import com.onepercent.app.ui.screens.shields.ShieldColor
+import com.onepercent.app.ui.screens.shields.shieldIcon
 import com.onepercent.domain.model.ChallengeStatus
 import java.time.LocalTime
 
@@ -77,6 +80,7 @@ fun HomeScreen(
     onNotifications: () -> Unit,
     onProfile: () -> Unit,
     contentPadding: PaddingValues,
+    onShields: () -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -109,6 +113,20 @@ fun HomeScreen(
             }
 
             item { ScoreCard(d, onProgress) }
+
+            s.shields.shieldOn(s.today)?.let { shield ->
+                item {
+                    OpCard(Modifier.fillMaxWidth(), onClick = onShields, color = ShieldColor.copy(alpha = 0.10f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Icon(shieldIcon(shield.reason), null, tint = ShieldColor)
+                            Column(Modifier.weight(1f)) {
+                                Text("${shield.name} shield is on", style = MaterialTheme.typography.titleSmall)
+                                Text("Until ${shield.end.pretty()}. Missed habits won't break your streaks.", style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
+                            }
+                        }
+                    }
+                }
+            }
 
             item {
                 OpCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -153,6 +171,7 @@ fun HomeScreen(
                     QuickAction(Icons.Rounded.EditNote, "Journal", onJournal, Modifier.weight(1f))
                     QuickAction(Icons.Rounded.TrackChanges, "Challenge", onChallenge, Modifier.weight(1f))
                     QuickAction(Icons.Rounded.Insights, "Progress", onProgress, Modifier.weight(1f))
+                    QuickAction(Icons.Rounded.Shield, "Shields", onShields, Modifier.weight(1f))
                 }
             }
         }
@@ -168,6 +187,7 @@ private fun ScoreCard(d: HomeData, onClick: () -> Unit) {
         s.habits.isEmpty() -> "Add a habit to start your first day."
         outcome == StreakCalculator.DayOutcome.SUCCESS && p.completed == p.total && p.total > 0 -> "Perfect day! You're 1% better today."
         outcome == StreakCalculator.DayOutcome.SUCCESS -> "Daily target reached. You're 1% better today."
+        p.shielded && p.total > 0 -> "Shielded today. Anything you do still counts."
         p.total == 0 -> "Rest day. Nothing scheduled."
         else -> "${(s.dayTarget - s.improvementsToday).coerceAtLeast(0)} more to reach today's target"
     }
@@ -210,7 +230,7 @@ private fun ChallengeCard(d: HomeData, onOpen: () -> Unit) {
                 Icon(challengeIcon(c.category), null, tint = OnePercentTheme.colors.warning)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Daily 1% challenge", style = MaterialTheme.typography.labelMedium, color = OnePercentTheme.colors.textSecondary)
+                Text(d.challenge.themedBy?.let { "$it challenge" } ?: "Daily 1% challenge", style = MaterialTheme.typography.labelMedium, color = OnePercentTheme.colors.textSecondary)
                 Text(c.title, style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (c.minutes > 0) Tag("${c.minutes} min")

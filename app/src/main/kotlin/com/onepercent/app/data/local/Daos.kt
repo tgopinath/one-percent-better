@@ -110,3 +110,14 @@ interface NotificationDao {
     @Query("DELETE FROM notifications") suspend fun clear()
     @Query("SELECT COUNT(*) FROM notifications WHERE createdAt >= :since AND type != 'achievement'") suspend fun countSince(since: Long): Int
 }
+
+@Dao
+interface ShieldDao {
+    @Query("SELECT * FROM streak_shields WHERE deleted = 0 ORDER BY startDate") fun observeAll(): Flow<List<StreakShieldEntity>>
+    @Query("SELECT * FROM streak_shields WHERE deleted = 0 ORDER BY startDate") suspend fun getAll(): List<StreakShieldEntity>
+    /** Including deleted ones, for sync. */
+    @Query("SELECT * FROM streak_shields") suspend fun getAllWithDeleted(): List<StreakShieldEntity>
+    @Query("SELECT * FROM streak_shields WHERE id = :id") suspend fun get(id: String): StreakShieldEntity?
+    @Upsert suspend fun upsert(s: StreakShieldEntity)
+    @Query("UPDATE streak_shields SET dirty = 0 WHERE dirty = 1") suspend fun markAllClean()
+}

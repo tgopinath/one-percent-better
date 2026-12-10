@@ -8,8 +8,10 @@ import androidx.room.RoomDatabase
         UserEntity::class, HabitEntity::class, CompletionEntity::class, XpEventEntity::class,
         UserChallengeEntity::class, CustomChallengeEntity::class, JournalEntity::class,
         AchievementUnlockEntity::class, BookmarkEntity::class, NotificationEntity::class,
+        StreakShieldEntity::class,
     ],
-    version = 1,
+    // Bump the version with every schema change and add a Migration in Migrations.kt.
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,4 +24,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun achievements(): AchievementDao
     abstract fun bookmarks(): BookmarkDao
     abstract fun notifications(): NotificationDao
+    abstract fun shields(): ShieldDao
 }

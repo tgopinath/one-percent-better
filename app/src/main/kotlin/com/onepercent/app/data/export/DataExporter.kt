@@ -41,6 +41,7 @@ class DataExporter @Inject constructor(
         root.put("challenges", JSONArray(db.challenges().getAll().map { JSONObject().put("challengeId", it.challengeId).put("date", it.date).put("status", it.status) }))
         root.put("xp", JSONArray(db.xp().getAll().map { JSONObject().put("key", it.key).put("type", it.type).put("amount", it.amount).put("date", it.date) }))
         root.put("achievements", JSONArray(db.achievements().getAll().map { JSONObject().put("id", it.achievementId).put("unlockedAt", it.unlockedAt) }))
+        root.put("shields", JSONArray(db.shields().getAll().map { JSONObject().put("name", it.name).put("reason", it.reason).put("festival", it.festival).put("start", it.startDate).put("end", it.endDate) }))
 
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         val file = File(dir, "1percent-better-export-${time.today()}.json")

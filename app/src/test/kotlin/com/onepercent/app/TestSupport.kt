@@ -13,7 +13,9 @@ import com.onepercent.app.data.local.UserEntity
 import com.onepercent.app.data.notifications.ReminderScheduler
 import com.onepercent.app.data.prefs.SettingsStore
 import com.onepercent.app.data.repo.GrowthEngine
+import com.onepercent.app.data.repo.GrowthRepository
 import com.onepercent.app.data.repo.HabitRepository
+import com.onepercent.app.data.repo.ShieldRepository
 import com.onepercent.app.data.sync.SyncScheduler
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
@@ -45,4 +47,6 @@ class TestGraph {
     val growth = GrowthEngine(db, settings, time)
     val reminders = ReminderScheduler(context, db, settings, time)
     val habits = HabitRepository(db, time, growth, reminders, sync)
+    val shields = ShieldRepository(db, time, growth, sync)
+    val snapshots = GrowthRepository(db, settings, time)
 }

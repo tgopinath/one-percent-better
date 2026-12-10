@@ -98,7 +98,9 @@ class GrowthEngine @Inject constructor(
             val challenges = db.challenges().getAll().filter { it.status == ChallengeStatus.COMPLETED.name }
             val challengeDays = challenges.map { LocalDate.parse(it.date) }.toSet()
             val journalCount = db.journal().getAll().count()
-            val calc = ProgressCalculator(habits, completions)
+            // Shields only skip missed days; they never add completions, so XP still needs real check-ins.
+            val shields = ShieldMath.calendar(db.shields().getAll(), db.users().get(), time.zone(), today)
+            val calc = ProgressCalculator(habits, completions, shields)
 
             // Perfect day bonus for the day that changed (removed again if a habit is unchecked).
             val day = calc.day(changedDate)

@@ -8,6 +8,7 @@ import com.onepercent.app.data.local.XpEventEntity
 import com.onepercent.app.data.prefs.SettingsStore
 import com.onepercent.app.data.sync.SyncScheduler
 import com.onepercent.domain.content.ChallengeCatalog
+import com.onepercent.domain.content.ThemedChallenges
 import com.onepercent.domain.logic.ChallengeSelector
 import com.onepercent.domain.logic.XpRules
 import com.onepercent.domain.model.Challenge
@@ -25,7 +26,8 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class TodayChallenge(val challenge: Challenge?, val status: ChallengeStatus?, val skipsToday: Int)
+/** [themedBy] names the festival or exam shield whose themed set today's pick came from, if any. */
+data class TodayChallenge(val challenge: Challenge?, val status: ChallengeStatus?, val skipsToday: Int, val themedBy: String? = null)
 
 @Singleton
 class ChallengeRepository @Inject constructor(
@@ -44,15 +46,19 @@ class ChallengeRepository @Inject constructor(
         l.map { UserChallenge(it.challengeId, LocalDate.parse(it.date), ChallengeStatus.valueOf(it.status), Instant.ofEpochMilli(it.at)) }
     }
 
-    val today: Flow<TodayChallenge> = combine(history, settings.settings, db.users().observe()) { hist, s, user ->
+    val today: Flow<TodayChallenge> = combine(history, settings.settings, db.users().observe(), db.shields().observeAll()) { hist, s, user, shields ->
         val today = time.today()
+        // During a festival or exam-week shield with themed challenges on, pick from the themed set instead.
+        val shield = ShieldMath.calendar(shields, user, time.zone(), today).shieldOn(today)?.takeIf { it.themedChallenges }
+        val themed = shield?.let { ThemedChallenges.forShield(it.reason, it.festival) }.orEmpty()
         val todays = hist.filter { it.date == today }
         val completed = todays.firstOrNull { it.status == ChallengeStatus.COMPLETED }
         val skipped = todays.filter { it.status == ChallengeStatus.SKIPPED }.map { it.challengeId }.toSet()
         val recent = hist.filter { it.status == ChallengeStatus.COMPLETED && it.date.isAfter(today.minusDays(14)) && it.date != today }.map { it.challengeId }.toSet()
         val challenge = completed?.let { find(it.challengeId) }
+            ?: themed.takeIf { it.isNotEmpty() }?.let { ChallengeSelector.daily(it, today, emptySet(), recent, skipped, user?.uid ?: "guest") }
             ?: ChallengeSelector.daily(ChallengeCatalog.all, today, s.goals, recent, skipped, user?.uid ?: "guest")
-        TodayChallenge(challenge, completed?.status, skipped.size)
+        TodayChallenge(challenge, completed?.status, skipped.size, themedBy = shield?.name?.takeIf { challenge?.id?.let { id -> themed.any { it.id == id } } == true })
     }
 
     suspend fun find(id: String): Challenge? = ChallengeCatalog.byId(id) ?: db.challenges().getCustom(id)?.toDomain()

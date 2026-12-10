@@ -4,6 +4,7 @@ import com.onepercent.app.data.local.CompletionEntity
 import com.onepercent.app.data.local.CustomChallengeEntity
 import com.onepercent.app.data.local.HabitEntity
 import com.onepercent.app.data.local.JournalEntity
+import com.onepercent.app.data.local.StreakShieldEntity
 import com.onepercent.app.data.local.UserChallengeEntity
 
 /*
@@ -19,6 +20,30 @@ private fun Map<String, Any?>.i(k: String) = (this[k] as? Number)?.toInt()
 private fun Map<String, Any?>.b(k: String) = this[k] as? Boolean ?: false
 
 object RemoteMapping {
+    /**
+     * Streak shields travel as a list inside users/{uid}.preferences.shields (the owner may write
+     * `preferences`; no new collection or rule needed). Cloud Functions re-check the allowance
+     * before honouring them, so editing this list can't stretch it.
+     */
+    fun shield(e: StreakShieldEntity): Map<String, Any?> = mapOf(
+        "id" to e.id, "name" to e.name, "reason" to e.reason, "festival" to e.festival, "start" to e.startDate, "end" to e.endDate,
+        "createdOn" to e.createdOn, "themed" to e.themedChallenges, "createdAt" to e.createdAt, "updatedAt" to e.updatedAt, "deleted" to e.deleted,
+    )
+
+    fun shield(m: Map<String, Any?>): StreakShieldEntity? {
+        val id = m.sn("id") ?: return null
+        val start = m.sn("start") ?: return null
+        val end = m.sn("end") ?: return null
+        return StreakShieldEntity(
+            id = id, name = m.s("name").take(40), reason = m.s("reason"), festival = m.sn("festival"), startDate = start, endDate = end,
+            createdOn = m.sn("createdOn") ?: start, themedChallenges = m.b("themed"), createdAt = m.l("createdAt"), updatedAt = m.l("updatedAt"),
+            deleted = m.b("deleted"), dirty = false,
+        )
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun shields(raw: Any?): List<StreakShieldEntity> = (raw as? List<*>).orEmpty().mapNotNull { (it as? Map<String, Any?>)?.let(::shield) }
+
     fun habit(e: HabitEntity): Map<String, Any?> = mapOf(
         "habitId" to e.id, "userId" to e.userId, "title" to e.title, "description" to e.description,
         "category" to e.category, "icon" to e.icon, "color" to e.color, "frequencyType" to e.frequencyType,

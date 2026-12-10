@@ -151,3 +151,23 @@ data class NotificationEntity(
     /** Optional in-app destination, e.g. "achievements", "journal", "habit:{id}". */
     val target: String? = null,
 )
+
+/**
+ * A streak shield (added in schema v2). Dates are local yyyy-MM-dd. Shields aren't deleted once
+ * they've started (only ended early), so `deleted` is only ever set on future shields.
+ */
+@Entity(tableName = "streak_shields", indices = [Index("startDate")])
+data class StreakShieldEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val reason: String,
+    val festival: String?,
+    val startDate: String,
+    val endDate: String,
+    val createdOn: String,
+    val themedChallenges: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deleted: Boolean = false,
+    val dirty: Boolean = true,
+)

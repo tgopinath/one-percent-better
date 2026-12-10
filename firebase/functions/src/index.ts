@@ -22,7 +22,7 @@ import * as functionsV1 from 'firebase-functions/v1';
 import { google } from 'googleapis';
 import {
   ACHIEVEMENTS, DIFFICULTY_XP, JOURNAL_XP, MILESTONES, MILESTONE_XP, PERFECT_DAY_XP,
-  challengeXp, friendshipId, levelFor, localToday, mondayOf, overallStreak, DayRecord, Stats,
+  challengeXp, friendshipId, levelFor, localToday, mondayOf, overallStreak, parseShields, shieldedDateSet, DayRecord, Stats,
 } from './rules';
 
 initializeApp();
@@ -119,7 +119,11 @@ async function recomputeUser(uid: string) {
     date: d.get('date'), total: d.get('totalHabits'), completed: d.get('completedHabits'), challenge: challengeDays.has(d.get('date')),
   }));
   for (const c of challengeDays) if (!days.some((d) => d.date === c)) days.push({ date: c, total: 0, completed: 0, challenge: true });
-  const streak = overallStreak(days, commitment, today);
+  // Streak shields from the user doc, re-checked against the allowance (never trusted as-is).
+  const createdAt = userSnap.get('createdAt') as number | undefined;
+  const sinceMonth = createdAt && createdAt > 0 ? localToday(zone, new Date(createdAt)).slice(0, 7) : today.slice(0, 7);
+  const shielded = shieldedDateSet(parseShields(userSnap.get('preferences.shields')), sinceMonth < today.slice(0, 7) ? sinceMonth : today.slice(0, 7));
+  const streak = overallStreak(days, commitment, today, shielded);
 
   for (const m of MILESTONES) if (streak.longest >= m) await setXp(uid, `streak:${m}`, 'STREAK_MILESTONE', MILESTONE_XP[m], today, true);
 
@@ -217,7 +221,8 @@ export const onUserWritten = onDocumentWritten('users/{uid}', async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
   if (!after) return;
-  if (JSON.stringify(before?.sharing) !== JSON.stringify(after.sharing) || before?.name !== after.name) await recomputeUser(event.params.uid);
+  const shieldsChanged = JSON.stringify(before?.preferences?.shields ?? null) !== JSON.stringify(after.preferences?.shields ?? null);
+  if (JSON.stringify(before?.sharing) !== JSON.stringify(after.sharing) || before?.name !== after.name || shieldsChanged) await recomputeUser(event.params.uid);
 });
 
 // ------------------------------------------------------------------ subscriptions

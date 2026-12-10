@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.AlertDialog
@@ -87,6 +88,11 @@ import com.onepercent.designsystem.component.SecondaryButton
 import com.onepercent.designsystem.component.SelectChip
 import com.onepercent.designsystem.component.StatTile
 import com.onepercent.designsystem.component.Tag
+import com.onepercent.designsystem.component.TrendLine
+import com.onepercent.app.ui.screens.shields.ShieldColor
+import com.onepercent.domain.logic.HabitStrength
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.onepercent.designsystem.theme.OnePercentTheme
 import com.onepercent.designsystem.theme.Spacing
 import com.onepercent.domain.content.HabitColors
@@ -357,6 +363,7 @@ fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> U
                     StatTile("Longest streak", "${d.streak.longest}", Modifier.weight(1f))
                     StatTile("Times done", "${d.total}", Modifier.weight(1f))
                 }
+                StrengthCard(d, accent)
                 OpCard(Modifier.fillMaxWidth()) {
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                         listOf("7 days" to d.week, "This month" to d.month, "All time" to d.allTime).forEach { (label, p) ->
@@ -380,7 +387,8 @@ fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> U
                                 date in d.doneDates -> 4
                                 else -> 0
                             }
-                        })
+                        }, marked = { day -> first.withDayOfMonth(day) in d.shieldedDates }, markColor = ShieldColor)
+                        if (d.shieldedDates.isNotEmpty()) Text("Outlined days are shielded: misses there don't count.", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary)
                     }
                 }
                 if (h.notes.isNotBlank()) OpCard(Modifier.fillMaxWidth()) { Column { Label("Notes"); BodyText(h.notes) } }
@@ -410,6 +418,31 @@ fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> U
     )
 }
 
+@Composable
+private fun StrengthCard(d: HabitDetailData, accent: Color) {
+    val pct = HabitStrength.percent(d.strength)
+    OpCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Habit strength", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when {
+                            d.strengthChange > 0 -> "Up ${d.strengthChange} points in 30 days"
+                            d.strengthChange < 0 -> "Down ${-d.strengthChange} points in 30 days"
+                            else -> "Steady over 30 days"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary,
+                    )
+                }
+                Text("$pct%", style = MaterialTheme.typography.headlineMedium, color = accent, modifier = Modifier.semantics { contentDescription = "Habit strength $pct percent" })
+            }
+            TrendLine(d.strengthTrend, Modifier.semantics { contentDescription = "Habit strength over the last 60 days" }, height = 84.dp, color = accent)
+            Text(HabitStrength.EXPLAINER, style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
+        }
+    }
+}
+
 fun frequencyText(f: Frequency): String = when (f) {
     Frequency.Daily -> "Every day"
     is Frequency.Weekdays -> if (f.days.size == 7) "Every day" else f.days.sorted().joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
@@ -436,12 +469,19 @@ fun HabitHistoryScreen(onBack: () -> Unit, vm: HabitHistoryViewModel = hiltViewM
                             Column(Modifier.weight(1f)) {
                                 Text(day.date.pretty(), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    when { day.done -> day.note.ifBlank { "Done" }; day.due -> "Missed — that's okay"; else -> "Not scheduled" },
+                                    when {
+                                        day.done -> day.note.ifBlank { "Done" }
+                                        day.due && day.shield != null -> "Shielded · ${day.shield}"
+                                        day.due -> "Missed — that's okay"
+                                        day.shield != null -> "Not scheduled · ${day.shield}"
+                                        else -> "Not scheduled"
+                                    },
                                     style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary, maxLines = 2,
                                 )
                             }
                             if (day.editable && (day.due || day.done)) CompletionCheck(day.done, accent, true, day.date.toString()) { vm.toggle(day.date, day.done) }
                             else if (day.done) Icon(Icons.Rounded.Check, "Done", tint = accent)
+                            else if (day.due && day.shield != null) Icon(Icons.Rounded.Shield, "Shielded", tint = ShieldColor)
                             else if (day.due) Icon(Icons.Rounded.Close, "Missed", tint = OnePercentTheme.colors.textSecondary)
                             else Icon(Icons.Rounded.Lock, null, tint = Color.Transparent)
                         }

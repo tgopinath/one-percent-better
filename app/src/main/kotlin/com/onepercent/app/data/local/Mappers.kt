@@ -3,6 +3,9 @@ package com.onepercent.app.data.local
 import com.onepercent.domain.model.Completion
 import com.onepercent.domain.model.DateRange
 import com.onepercent.domain.model.Difficulty
+import com.onepercent.domain.model.Festival
+import com.onepercent.domain.model.ShieldReason
+import com.onepercent.domain.model.StreakShield
 import com.onepercent.domain.model.Frequency
 import com.onepercent.domain.model.Habit
 import com.onepercent.domain.model.HabitCategory
@@ -84,4 +87,21 @@ fun JournalEntity.toDomain() = JournalEntry(
     mood = mood?.let { runCatching { Mood.valueOf(it) }.getOrNull() },
     accomplished = accomplished, learned = learned, improve = improve, gratitude = gratitude, notes = notes,
     createdAt = Instant.ofEpochMilli(createdAt), updatedAt = Instant.ofEpochMilli(updatedAt),
+)
+
+fun StreakShieldEntity.toDomain() = StreakShield(
+    id = id,
+    name = name,
+    reason = runCatching { ShieldReason.valueOf(reason) }.getOrDefault(ShieldReason.OTHER),
+    start = LocalDate.parse(startDate),
+    end = LocalDate.parse(endDate),
+    createdOn = LocalDate.parse(createdOn),
+    festival = Festival.parse(festival),
+    themedChallenges = themedChallenges,
+)
+
+fun StreakShield.toEntity(createdAt: Long, updatedAt: Long, deleted: Boolean = false, dirty: Boolean = true) = StreakShieldEntity(
+    id = id, name = name, reason = reason.name, festival = festival?.name, startDate = start.toString(), endDate = end.toString(),
+    createdOn = createdOn.toString(), themedChallenges = themedChallenges, createdAt = createdAt, updatedAt = updatedAt,
+    deleted = deleted, dirty = dirty,
 )

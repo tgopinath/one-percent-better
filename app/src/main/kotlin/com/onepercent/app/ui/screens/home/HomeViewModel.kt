@@ -49,7 +49,7 @@ fun habitRowsFor(s: GrowthSnapshot, date: LocalDate): List<HabitRow> = s.habits
         val dates = s.calc.doneDates(h.id)
         val before = dates.count { !it.isBefore(weekStart) && it.isBefore(date) }
         if (!Schedule.showsOn(h, date, before, done)) return@mapNotNull null
-        HabitRow(h, done, StreakCalculator.forHabit(h, dates, s.today), weekCount = dates.count { !it.isBefore(weekStart) && !it.isAfter(weekStart.plusDays(6)) })
+        HabitRow(h, done, StreakCalculator.forHabit(h, dates, s.today, s.shields), weekCount = dates.count { !it.isBefore(weekStart) && !it.isAfter(weekStart.plusDays(6)) })
     }
     .sortedWith(compareBy({ it.done }, { it.habit.reminderTime ?: java.time.LocalTime.MAX }))
 
@@ -71,7 +71,7 @@ class HomeViewModel @Inject constructor(
             BarDatum(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), if (p.total == 0) 0f else p.completed / p.total.toFloat(), highlight = d == today)
         }
         val hadHistory = s.completions.isNotEmpty()
-        val missedYesterday = hadHistory && s.streak.current == 0 && s.calc.day(today.minusDays(1)).let { it.total > 0 && it.completed == 0 }
+        val missedYesterday = hadHistory && s.streak.current == 0 && s.calc.day(today.minusDays(1)).let { it.total > 0 && it.completed == 0 && !it.shielded }
         HomeData(
             name = user?.name?.substringBefore(" ").orEmpty(),
             snapshot = s,

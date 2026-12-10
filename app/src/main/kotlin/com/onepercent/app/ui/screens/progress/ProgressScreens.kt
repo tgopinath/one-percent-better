@@ -237,7 +237,8 @@ private fun MonthSummary(m: MonthStats, vm: ProgressViewModel) {
                 Text("${m.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${m.month.year}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 IconButton(onClick = { vm.monthOffset.value = (vm.monthOffset.value - 1).coerceAtLeast(0) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next month") }
             }
-            MonthHeatmap(m.month.lengthOfMonth(), m.month.atDay(1).dayOfWeek.value - 1, { m.levels[it] ?: -1 })
+            MonthHeatmap(m.month.lengthOfMonth(), m.month.atDay(1).dayOfWeek.value - 1, { m.levels[it] ?: -1 }, marked = { it in m.shieldedDays }, markColor = com.onepercent.app.ui.screens.shields.ShieldColor)
+            if (m.shieldedDays.isNotEmpty()) Text("Outlined days were shielded.", style = MaterialTheme.typography.labelSmall, color = com.onepercent.designsystem.theme.OnePercentTheme.colors.textSecondary)
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
