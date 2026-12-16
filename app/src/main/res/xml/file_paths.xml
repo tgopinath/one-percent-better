@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <!-- Journal camera captures land here, then get compressed into filesDir/journal_media. -->
+    <cache-path name="camera" path="camera/" />
 </paths>

@@ -1,5 +1,7 @@
 package com.onepercent.app.ui.screens.home
 
+import androidx.compose.ui.graphics.Color
+import com.onepercent.app.ui.screens.timer.RunningTimerCard
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,9 +83,11 @@ fun HomeScreen(
     onProfile: () -> Unit,
     contentPadding: PaddingValues,
     onShields: () -> Unit = {},
+    onTimer: (String) -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val timer by vm.timer.collectAsStateWithLifecycle()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.notificationsAsked() }
 
     StateContent(state, modifier = Modifier.statusBarsPadding()) { d ->
@@ -113,6 +117,12 @@ fun HomeScreen(
             }
 
             item { ScoreCard(d, onProgress) }
+
+            timer?.let { t ->
+                s.habits.firstOrNull { it.id == t.habitId }?.let { h ->
+                    item { RunningTimerCard(t, h.title, Color(h.color), vm::nowMs) { onTimer(h.id) } }
+                }
+            }
 
             s.shields.shieldOn(s.today)?.let { shield ->
                 item {

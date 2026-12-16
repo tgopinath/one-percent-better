@@ -10,7 +10,9 @@ import com.onepercent.domain.model.Frequency
 import com.onepercent.domain.model.Habit
 import com.onepercent.domain.model.HabitCategory
 import com.onepercent.domain.model.HabitStatus
+import com.onepercent.domain.model.JournalAttachment
 import com.onepercent.domain.model.JournalEntry
+import com.onepercent.domain.model.MediaKind
 import com.onepercent.domain.model.Mood
 import com.onepercent.domain.model.XpEvent
 import com.onepercent.domain.model.XpType
@@ -57,6 +59,7 @@ fun HabitEntity.toDomain() = Habit(
     pausedRanges = decodeRanges(pausedRanges),
     archivedOn = archivedOn?.let(LocalDate::parse),
     createdAt = Instant.ofEpochMilli(createdAt),
+    timerMinutes = timerMinutes?.takeIf { it > 0 },
 )
 
 fun Habit.toEntity(userId: String, sortOrder: Int, updatedAt: Long, dirty: Boolean = true): HabitEntity {
@@ -67,6 +70,7 @@ fun Habit.toEntity(userId: String, sortOrder: Int, updatedAt: Long, dirty: Boole
         reminderTime = reminderTime?.toString(), weeklyTarget = weeklyTarget, difficulty = difficulty.name,
         status = status.name, notes = notes, pausedRanges = encodeRanges(pausedRanges), archivedOn = archivedOn?.toString(),
         sortOrder = sortOrder, createdAt = createdAt.toEpochMilli(), updatedAt = updatedAt, dirty = dirty,
+        timerMinutes = timerMinutes,
     )
 }
 
@@ -104,4 +108,13 @@ fun StreakShield.toEntity(createdAt: Long, updatedAt: Long, deleted: Boolean = f
     id = id, name = name, reason = reason.name, festival = festival?.name, startDate = start.toString(), endDate = end.toString(),
     createdOn = createdOn.toString(), themedChallenges = themedChallenges, createdAt = createdAt, updatedAt = updatedAt,
     deleted = deleted, dirty = dirty,
+)
+
+fun JournalMediaEntity.toDomain() = JournalAttachment(
+    id = id,
+    date = LocalDate.parse(date),
+    kind = runCatching { MediaKind.valueOf(kind) }.getOrDefault(MediaKind.PHOTO),
+    fileName = fileName,
+    durationMs = durationMs,
+    createdAt = Instant.ofEpochMilli(createdAt),
 )

@@ -51,13 +51,13 @@
 | Entry | Splash · Welcome · Register · Login · Forgot password |
 | Onboarding | Goals (personalization) · Lifestyle questions · Daily commitment · First habits |
 | **Home** tab | Dashboard (score ring, motivation, today's habits, 1% challenge, week chart, quick actions) · Notification center |
-| **Habits** tab | Habit list (active / paused / archived) · Create · Edit · Details · History |
+| **Habits** tab | Habit list (active / paused / archived) · Create · Edit · Details · History · Timer / stopwatch |
 | Challenges | Today's challenge · Challenge details · Challenge history |
-| Journal | Journal list (search + calendar) · Write entry · Entry details · Mood tracker |
-| **Discover** tab | Discover feed (sections, bookmarks) · Article details |
+| Journal | Journal list (search + calendar) · Write entry (with photos + voice notes) · Entry details · Mood tracker |
+| **Discover** tab | Discover feed (sections, bookmarks) · Article details · Guided coaching (courses, lesson with read-aloud) |
 | **Progress** tab | Dashboard (day/week/month/year) · Weekly analytics · Monthly analytics (heatmap) · Achievements · Growth insights (rule-based weekly report, replaces AI coach) |
 | Social | Friends · Friend profile · Groups · Leaderboard |
-| **Profile** tab | Profile · Edit profile · Settings (theme, notifications, privacy, export, delete) · Plans · Payment confirmation · Help & support |
+| **Profile** tab | Profile · Avatar & companion · Edit profile · Settings (theme, notifications, privacy, export, delete) · Plans · Payment confirmation · Help & support |
 
 Every screen renders four states through the shared `UiState` pattern: loading, empty, error
 (with retry), content/success.
@@ -77,11 +77,32 @@ Every screen renders four states through the shared `UiState` pattern: loading, 
 | `bookmarks` | articleId (PK), createdAt |
 | `notifications` | id (PK), title, message, type, createdAt, read |
 | `streak_shields` (v2) | id (PK), name, reason, festival, startDate, endDate, createdOn, themedChallenges, createdAt, updatedAt, deleted, dirty |
+| `habits.timerMinutes` (v3) | nullable INTEGER: default countdown length for the habit timer |
+| `journal_media` (v3) | id (PK), date, kind (PHOTO/VOICE), fileName, durationMs, createdAt — **local only, never synced** |
 
 **Schema versions and migrations.** Room schemas are exported to `app/schemas/`. v1 → v2 adds
 `streak_shields` (`MIGRATION_1_2` in `data/local/Migrations.kt`); nothing existing changes.
 `MigrationTest` builds a v1 database from `1.json`, upgrades it and checks the data survives and
-the result matches `2.json`. The app never uses destructive migration.
+the result matches `2.json`. v2 → v3 (`MIGRATION_2_3`) adds the nullable `habits.timerMinutes`
+column and the local-only `journal_media` table; `MigrationTest` upgrades a `2.json` database
+and checks it against `3.json`. The app never uses destructive migration.
+
+### Habit timer, journal media, avatar, coaching (v3)
+
+* **Timer** (`HabitTimer.kt` + `data/timer/`): one session at a time in DataStore, measured from
+  wall-clock time so it survives backgrounding. A countdown checks the habit off at zero, on screen
+  or from `TimerWorker` (WorkManager, about on time); completion goes through `HabitRepository.setDone`.
+  `timerMinutes` syncs inside the habit document (the habits rule doesn't restrict keys).
+* **Journal photos and voice**: files in `filesDir/journal_media` (photos ≤1600 px JPEG q80; voice
+  AAC/m4a 64 kbps, ≤3 min), rows in `journal_media`. Never uploaded: Firestore documents can't hold
+  blobs safely and Storage rules allow only avatars. Not in the backup rules, so a restored backup
+  shows entries without their media (the UI hides rows whose file is missing).
+* **Avatar & companion** (`AvatarRules.kt`, `ui/screens/avatar/AvatarArt.kt`): Canvas-drawn original
+  art. Level sets the outfit, XP unlocks 11 pieces of gear, the companion grows with the best streak
+  and its mood follows today. Choices live in DataStore on the device.
+* **Coaching** (`content/Coaching.kt`, `CoachingProgress.kt`): "Start small" (7 days) and "Bounce
+  back" (5 days); one lesson opens per day; read aloud with Android `TextToSpeech`. Progress is in
+  DataStore on the device; no XP is awarded (the server re-derives XP and has no lesson records).
 
 ### Streak shields
 

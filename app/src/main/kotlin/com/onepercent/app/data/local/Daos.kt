@@ -121,3 +121,14 @@ interface ShieldDao {
     @Upsert suspend fun upsert(s: StreakShieldEntity)
     @Query("UPDATE streak_shields SET dirty = 0 WHERE dirty = 1") suspend fun markAllClean()
 }
+
+@Dao
+interface JournalMediaDao {
+    @Query("SELECT * FROM journal_media WHERE date = :date ORDER BY createdAt") fun observeForDate(date: String): Flow<List<JournalMediaEntity>>
+    @Query("SELECT * FROM journal_media WHERE date = :date ORDER BY createdAt") suspend fun forDate(date: String): List<JournalMediaEntity>
+    @Query("SELECT * FROM journal_media ORDER BY date DESC, createdAt") fun observeAll(): Flow<List<JournalMediaEntity>>
+    @Query("SELECT * FROM journal_media") suspend fun getAll(): List<JournalMediaEntity>
+    @Upsert suspend fun upsert(e: JournalMediaEntity)
+    @Query("DELETE FROM journal_media WHERE id = :id") suspend fun delete(id: String)
+    @Query("DELETE FROM journal_media WHERE date = :date") suspend fun deleteForDate(date: String)
+}

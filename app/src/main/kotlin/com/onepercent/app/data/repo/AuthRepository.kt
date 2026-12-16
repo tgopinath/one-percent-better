@@ -7,6 +7,7 @@ import com.onepercent.app.data.core.FirebaseStatus
 import com.onepercent.app.data.core.TimeProvider
 import com.onepercent.app.data.local.AppDatabase
 import com.onepercent.app.data.local.UserEntity
+import com.onepercent.app.data.media.JournalMediaRepository
 import com.onepercent.app.data.prefs.SettingsStore
 import com.onepercent.app.data.sync.SyncScheduler
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class AuthRepository @Inject constructor(
     private val settings: SettingsStore,
     private val time: TimeProvider,
     private val sync: SyncScheduler,
+    private val media: JournalMediaRepository,
 ) {
     private val auth: FirebaseAuth? get() = if (firebase.isConfigured) FirebaseAuth.getInstance() else null
 
@@ -107,6 +109,7 @@ class AuthRepository @Inject constructor(
         sync.cancelAll()
         db.clearAllTables()
         settings.clearAll()
+        media.wipeFiles()
     }
 
     /** Makes the signed-in cloud user the owner of this device's data, then syncs both ways. */
@@ -119,6 +122,7 @@ class AuthRepository @Inject constructor(
                 db.habits().claim(uid); db.completions().claim(uid); db.journal().claim(uid)
             } else {
                 db.clearAllTables()
+                media.wipeFiles()
             }
         }
         val entity = UserEntity(uid, name, email, existing?.photoPath, existing?.createdAt ?: now, time.zone().id, isLocalOnly = false, updatedAt = now)

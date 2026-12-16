@@ -1,5 +1,7 @@
 package com.onepercent.app.ui.screens.home
 
+import com.onepercent.app.data.timer.TimerRepository
+import com.onepercent.domain.logic.TimerSession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.onepercent.app.data.core.TimeProvider
@@ -61,7 +63,11 @@ class HomeViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val habits: HabitRepository,
     private val time: TimeProvider,
+    private val timers: TimerRepository,
 ) : ViewModel() {
+    /** A habit timer that's running or paused, shown as a card at the top of Home. */
+    val timer: StateFlow<TimerSession?> = timers.session.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    fun nowMs(): Long = timers.nowMs()
 
     val state: StateFlow<UiState<HomeData>> = combine(growth.snapshot, auth.user, challenges.today, settings.settings) { s, user, ch, prefs ->
         val today = s.today

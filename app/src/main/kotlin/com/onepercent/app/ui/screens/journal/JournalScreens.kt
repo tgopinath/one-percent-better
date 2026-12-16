@@ -31,6 +31,10 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mood
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.AlertDialog
@@ -71,6 +75,23 @@ import com.onepercent.designsystem.theme.OnePercentTheme
 import com.onepercent.designsystem.theme.Spacing
 import com.onepercent.domain.model.JournalEntry
 import com.onepercent.domain.model.Mood
+import com.onepercent.domain.model.JournalAttachment
+import com.onepercent.domain.model.MediaKind
+import com.onepercent.domain.logic.JournalMediaRules
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -80,6 +101,7 @@ fun JournalListScreen(onBack: () -> Unit, onWrite: (String?) -> Unit, onOpen: (S
     val query by vm.query.collectAsStateWithLifecycle()
     val month by vm.month.collectAsStateWithLifecycle()
     val all by vm.all.collectAsStateWithLifecycle()
+    val mediaCounts by vm.mediaCounts.collectAsStateWithLifecycle()
     var calendar by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -124,7 +146,7 @@ fun JournalListScreen(onBack: () -> Unit, onWrite: (String?) -> Unit, onOpen: (S
                     return@StateContent
                 }
                 LazyColumn(contentPadding = PaddingValues(Spacing.gutter, Spacing.xs, Spacing.gutter, 96.dp), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(entries, key = { it.id }) { e -> EntryCard(e) { onOpen(e.id) } }
+                    items(entries, key = { it.id }) { e -> EntryCard(e, mediaCounts[e.date]) { onOpen(e.id) } }
                 }
             }
         }
@@ -132,7 +154,7 @@ fun JournalListScreen(onBack: () -> Unit, onWrite: (String?) -> Unit, onOpen: (S
 }
 
 @Composable
-private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
+private fun EntryCard(e: JournalEntry, media: Pair<Int, Int>?, onClick: () -> Unit) {
     OpCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(e.mood?.emoji ?: "📝", style = MaterialTheme.typography.headlineSmall)
@@ -140,6 +162,10 @@ private fun EntryCard(e: JournalEntry, onClick: () -> Unit) {
                 Text(e.date.pretty(), style = MaterialTheme.typography.titleSmall)
                 val preview = listOf(e.accomplished, e.learned, e.gratitude, e.improve, e.notes).firstOrNull { it.isNotBlank() }
                 Text(preview ?: (e.mood?.label ?: ""), style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary, maxLines = 2)
+                if (media != null && media.first + media.second > 0) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (media.first > 0) { Icon(Icons.Rounded.PhotoLibrary, "Photos", Modifier.size(14.dp), tint = OnePercentTheme.colors.textSecondary); Text(" ${media.first}   ", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary) }
+                    if (media.second > 0) { Icon(Icons.Rounded.Mic, "Voice notes", Modifier.size(14.dp), tint = OnePercentTheme.colors.textSecondary); Text(" ${media.second}", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary) }
+                }
             }
         }
     }
@@ -178,6 +204,7 @@ fun JournalEditScreen(onBack: () -> Unit, vm: JournalEditViewModel = hiltViewMod
                 OpTextField(s.improve, { v -> vm.update { it.copy(improve = v) } }, "What could I improve tomorrow?", singleLine = false, minLines = 2)
                 OpTextField(s.gratitude, { v -> vm.update { it.copy(gratitude = v) } }, "What am I grateful for?", singleLine = false, minLines = 2)
                 OpTextField(s.notes, { v -> vm.update { it.copy(notes = v) } }, "Personal notes", singleLine = false, minLines = 3)
+                MediaEditor(s, vm)
                 if (s.error != null) Text(s.error!!, color = MaterialTheme.colorScheme.error)
             }
             PrimaryButton("Save entry", { vm.save(onBack) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.gutter), loading = s.saving)
@@ -188,6 +215,8 @@ fun JournalEditScreen(onBack: () -> Unit, vm: JournalEditViewModel = hiltViewMod
 @Composable
 fun JournalDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: JournalDetailViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val attachments by vm.attachments.collectAsStateWithLifecycle()
+    val playing by vm.playing.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
     Scaffold(topBar = { OpTopBar("Entry", onBack) { IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.Delete, "Delete entry") } } }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         StateContent(state, modifier = Modifier.padding(pad)) { e ->
@@ -206,6 +235,7 @@ fun JournalDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Journa
                 ).filter { it.second.isNotBlank() }.forEach { (label, text) ->
                     OpCard(Modifier.fillMaxWidth()) { Column { Text(label, style = MaterialTheme.typography.titleSmall); Text(text, style = MaterialTheme.typography.bodyLarge) } }
                 }
+                DetailMedia(attachments, playing, vm)
                 SecondaryButton("Edit entry", { onEdit(e.date.toString()) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Edit)
             }
         }
@@ -213,7 +243,7 @@ fun JournalDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Journa
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Delete this entry?") },
-        text = { Text("This can't be undone.") },
+        text = { Text(if (attachments.isEmpty()) "This can't be undone." else "Its photos and voice notes are deleted too. This can't be undone.") },
         confirmButton = { TextButton({ confirm = false; vm.delete(onBack) }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
     )
@@ -269,4 +299,84 @@ fun MoodTrackerScreen(onBack: () -> Unit, onWrite: () -> Unit, onPremium: () -> 
             }
         }
     }
+}
+
+// ======================= Photos & voice notes =======================
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MediaEditor(s: JournalEditState, vm: JournalEditViewModel) {
+    val ctx = LocalContext.current
+    var viewing by remember { mutableStateOf<File?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::addPhoto) }
+    var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = capturePath?.let(::File)
+        if (ok && f != null && f.length() > 0) vm.addPhoto(f) else f?.delete()
+        capturePath = null
+    }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) vm.startRecording() else vm.update { it.copy(error = "Allow microphone access to record voice notes.") }
+    }
+    OpCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text("Photos & voice", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Lock, null, tint = OnePercentTheme.colors.textSecondary, modifier = Modifier.size(14.dp))
+                Text("  Kept on this phone only. Never synced or backed up.", style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
+            }
+            val savedPhotos = s.media.filter { it.kind == MediaKind.PHOTO && it.id !in s.removed }
+            val newPhotos = s.pending.filter { it.kind == MediaKind.PHOTO }
+            if (savedPhotos.isNotEmpty() || newPhotos.isNotEmpty() || s.importing) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    savedPhotos.forEach { a -> val f = vm.file(a.fileName); PhotoThumb(f, { viewing = f }, { vm.removeSaved(a.id) }) }
+                    newPhotos.forEach { p -> val f = vm.file(p.fileName); PhotoThumb(f, { viewing = f }, { vm.removePending(p) }) }
+                    if (s.importing) Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
+                }
+            }
+            var n = 0
+            s.media.filter { it.kind == MediaKind.VOICE && it.id !in s.removed }.forEach { a ->
+                n++; VoiceNoteRow("Voice note $n", a.durationMs, s.playing == a.id, { vm.togglePlay(a.id, a.fileName) }, { vm.removeSaved(a.id) })
+            }
+            s.pending.filter { it.kind == MediaKind.VOICE }.forEach { p ->
+                n++; VoiceNoteRow("Voice note $n", p.durationMs, s.playing == p.fileName, { vm.togglePlay(p.fileName, p.fileName) }, { vm.removePending(p) })
+            }
+            if (s.recording) {
+                PrimaryButton("Stop recording · ${JournalMediaRules.duration(s.recordMs)} / ${JournalMediaRules.MAX_VOICE_SECONDS / 60}:00", vm::stopRecording, Modifier.fillMaxWidth(), icon = Icons.Rounded.Stop)
+            } else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                SecondaryButton("Photo", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, icon = Icons.Rounded.PhotoLibrary, enabled = !s.importing)
+                SecondaryButton("Camera", {
+                    val dir = File(ctx.cacheDir, "camera").apply { mkdirs() }
+                    val f = File(dir, "capture-${UUID.randomUUID()}.jpg")
+                    capturePath = f.absolutePath
+                    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+                    runCatching { camera.launch(uri) }.onFailure { capturePath = null; vm.update { it.copy(error = "No camera app found.") } }
+                }, icon = Icons.Rounded.PhotoCamera, enabled = !s.importing)
+                SecondaryButton("Voice", {
+                    if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startRecording()
+                    else mic.launch(Manifest.permission.RECORD_AUDIO)
+                }, icon = Icons.Rounded.Mic)
+            }
+        }
+    }
+    viewing?.let { f -> PhotoViewer(f) { viewing = null } }
+}
+
+@Composable
+private fun DetailMedia(attachments: List<JournalAttachment>, playing: String?, vm: JournalDetailViewModel) {
+    if (attachments.isEmpty()) return
+    var viewing by remember { mutableStateOf<File?>(null) }
+    val photos = attachments.filter { it.kind == MediaKind.PHOTO }
+    val voices = attachments.filter { it.kind == MediaKind.VOICE }
+    OpCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text("Photos & voice", style = MaterialTheme.typography.titleSmall)
+            if (photos.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                photos.forEach { a -> val f = vm.file(a.fileName); PhotoThumb(f, { viewing = f }, null, size = 120) }
+            }
+            voices.forEachIndexed { i, a -> VoiceNoteRow("Voice note ${i + 1}", a.durationMs, playing == a.id, { vm.togglePlay(a) }, null) }
+            Text("Stored on this phone only.", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary)
+        }
+    }
+    viewing?.let { f -> PhotoViewer(f) { viewing = null } }
 }

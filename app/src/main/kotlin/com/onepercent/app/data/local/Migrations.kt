@@ -21,4 +21,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+/** v2 -> v3: per-habit timer length, and on-device journal photos / voice notes. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `habits` ADD COLUMN `timerMinutes` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `journal_media` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                "`fileName` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_media_date` ON `journal_media` (`date`)")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

@@ -24,6 +24,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class HabitEditRoute(val habitId: String? = null, val templateId: String? = null)
 @Serializable data class HabitDetailRoute(val habitId: String)
 @Serializable data class HabitHistoryRoute(val habitId: String)
+@Serializable data class HabitTimerRoute(val habitId: String)
+
+@Serializable data object AvatarRoute
+@Serializable data object CoachRoute
+@Serializable data class LessonRoute(val courseId: String, val index: Int)
 
 @Serializable data object ChallengeTodayRoute
 @Serializable data class ChallengeDetailRoute(val challengeId: String)

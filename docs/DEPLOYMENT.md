@@ -64,6 +64,7 @@ Crashlytics maps upload automatically when Firebase is configured.
 | Name, email | Yes (cloud account only) | Account management | No |
 | App activity (habits, completions) | Yes, synced to the user's own account | App functionality | No |
 | Journal / mood | Yes, private to the user | App functionality | No |
+| Photos, audio (journal photos and voice notes) | No: stored only on the device, never uploaded | App functionality | No |
 | Purchase history | Yes | Subscription verification | No |
 | Device or other IDs | Yes (Analytics, Crashlytics) | Analytics, crash reports | No |
 

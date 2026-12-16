@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.profile
 
+import com.onepercent.app.ui.screens.avatar.AvatarProfileCard
 import android.app.Activity
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -169,9 +170,11 @@ fun ProfileScreen(
     onHelp: () -> Unit,
     contentPadding: PaddingValues,
     onShields: () -> Unit = {},
+    onAvatar: () -> Unit = {},
     vm: ProfileViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val avatar by vm.avatar.collectAsStateWithLifecycle()
     Scaffold(topBar = { OpTopBar("Profile") { IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, "Settings") } } }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         StateContent(state, modifier = Modifier.padding(pad)) { d ->
             val s = d.snapshot
@@ -199,6 +202,7 @@ fun ProfileScreen(
                         ProgressBar(s.levelProgress)
                     }
                 }
+                avatar?.let { AvatarProfileCard(it, onAvatar) }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     StatTile("Current streak", "${s.streak.current}", Modifier.weight(1f))
                     StatTile("Longest", "${s.streak.longest}", Modifier.weight(1f))

@@ -51,6 +51,8 @@ object RemoteMapping {
         "weeklyTarget" to e.weeklyTarget, "difficulty" to e.difficulty, "status" to e.status, "notes" to e.notes,
         "pausedRanges" to e.pausedRanges, "archivedOn" to e.archivedOn, "sortOrder" to e.sortOrder,
         "createdAt" to e.createdAt, "updatedAt" to e.updatedAt, "deleted" to e.deleted,
+        // Optional (v3). The habits rule doesn't restrict keys, so no rules change is needed.
+        "timerMinutes" to e.timerMinutes,
     )
 
     fun habit(m: Map<String, Any?>) = HabitEntity(
@@ -60,6 +62,7 @@ object RemoteMapping {
         weeklyTarget = m.i("weeklyTarget"), difficulty = m.s("difficulty"), status = m.s("status"), notes = m.s("notes"),
         pausedRanges = m.s("pausedRanges"), archivedOn = m.sn("archivedOn"), sortOrder = m.i("sortOrder") ?: 0,
         createdAt = m.l("createdAt"), updatedAt = m.l("updatedAt"), deleted = m.b("deleted"), dirty = false,
+        timerMinutes = m.i("timerMinutes")?.takeIf { it in 1..240 },
     )
 
     fun completionDocId(uid: String, e: CompletionEntity) = "${uid}_${e.id}"

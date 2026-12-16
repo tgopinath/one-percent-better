@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -91,6 +92,7 @@ import com.onepercent.designsystem.component.Tag
 import com.onepercent.designsystem.component.TrendLine
 import com.onepercent.app.ui.screens.shields.ShieldColor
 import com.onepercent.domain.logic.HabitStrength
+import com.onepercent.domain.logic.HabitTimer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.onepercent.designsystem.theme.OnePercentTheme
@@ -271,6 +273,19 @@ fun HabitEditScreen(onBack: () -> Unit, vm: HabitEditViewModel = hiltViewModel()
                     Difficulty.entries.forEach { d -> SelectChip("${d.label} · ${d.xp} XP", f.difficulty == d, { vm.update { it.copy(difficulty = d) } }) }
                 }
 
+                Label("Timer")
+                Text(
+                    if (f.timerMinutes == null) "Off. You can still use a stopwatch from the habit's page."
+                    else "A ${f.timerMinutes}-minute countdown that checks the habit off when it ends.",
+                    style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    SelectChip("Off", f.timerMinutes == null, { vm.setTimer(null) })
+                    (HabitTimer.PRESETS + listOfNotNull(f.timerMinutes)).distinct().sorted().forEach { m ->
+                        SelectChip("$m min", f.timerMinutes == m, { vm.setTimer(m) })
+                    }
+                }
+
                 OpCard(Modifier.fillMaxWidth(), onClick = { showStart = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Label("Start date"); BodyText(f.startDate.pretty()) }
@@ -328,7 +343,7 @@ private fun Label(text: String) = Text(text, style = MaterialTheme.typography.ti
 // ======================= Details =======================
 
 @Composable
-fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> Unit, vm: HabitDetailViewModel = hiltViewModel()) {
+fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> Unit, onTimer: () -> Unit = {}, vm: HabitDetailViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
@@ -355,13 +370,17 @@ fun HabitDetailScreen(onBack: () -> Unit, onEdit: () -> Unit, onHistory: () -> U
                     if (h.status == HabitStatus.ACTIVE) CompletionCheck(d.doneToday, accent, true, "Done today") { vm.toggleToday() }
                 }
                 if (h.description.isNotBlank()) BodyText(h.description)
-                BodyText(frequencyText(h.frequency) + (h.reminderTime?.let { " · Reminder ${it.pretty()}" } ?: "") + " · Since ${h.startDate.short()}")
+                BodyText(frequencyText(h.frequency) + (h.reminderTime?.let { " · Reminder ${it.pretty()}" } ?: "") + (h.timerMinutes?.let { " · $it-min timer" } ?: "") + " · Since ${h.startDate.short()}")
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     val unit = if (d.streak.unit == Streak.Unit.WEEKS) "weeks" else "days"
                     StatTile("Current streak ($unit)", "${d.streak.current}", Modifier.weight(1f))
                     StatTile("Longest streak", "${d.streak.longest}", Modifier.weight(1f))
                     StatTile("Times done", "${d.total}", Modifier.weight(1f))
+                }
+                if (h.status == HabitStatus.ACTIVE) {
+                    if (h.timerMinutes != null) PrimaryButton("Start ${h.timerMinutes}-min timer", onTimer, Modifier.fillMaxWidth(), icon = Icons.Rounded.Timer)
+                    else SecondaryButton("Time it", onTimer, Modifier.fillMaxWidth(), icon = Icons.Rounded.Timer)
                 }
                 StrengthCard(d, accent)
                 OpCard(Modifier.fillMaxWidth()) {

@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.onepercent.app.data.local.ALL_MIGRATIONS
 import com.onepercent.app.data.local.AppDatabase
+import com.onepercent.app.data.local.JournalMediaEntity
 import com.onepercent.app.data.local.StreakShieldEntity
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -54,8 +55,9 @@ class MigrationTest {
     }
 
     @Test fun `exported schemas exist for every version up to the current one`() {
-        val current = schema(2)["version"]!!.jsonPrimitive.content.toInt()
-        assertEquals(2, current)
+        val current = schema(3)["version"]!!.jsonPrimitive.content.toInt()
+        assertEquals(3, current)
+        assertTrue(File(schemaDir, "2.json").exists())
         assertTrue(File(schemaDir, "1.json").exists())
         assertEquals(current, ALL_MIGRATIONS.maxOf { it.endVersion })
         // Migrations form an unbroken chain from 1.
@@ -95,7 +97,7 @@ class MigrationTest {
             val s = room.shields().getAll().single()
             assertEquals("PONGAL", s.festival)
             assertFalse(s.deleted)
-            assertEquals(2, room.openHelper.readableDatabase.version)
+            assertEquals(3, room.openHelper.readableDatabase.version)
         } finally {
             room.close()
         }
@@ -119,6 +121,61 @@ class MigrationTest {
         assertEquals(expected["createSql"]!!.jsonPrimitive.content.replace("CREATE TABLE IF NOT EXISTS `\${TABLE_NAME}`", "CREATE TABLE `streak_shields`"), actualSql)
         val index = sdb.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'streak_shields'").use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
         assertEquals(listOf("index_streak_shields_startDate"), index.filter { !it.startsWith("sqlite_autoindex") })
+        helper.close()
+    }
+
+    @Test fun `v2 to v3 adds the habit timer column and the journal media table, keeping data`() = runBlocking {
+        val name = "migration-2-3.db"
+        createFromSchema(name, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO habits (id, userId, title, description, category, icon, color, frequencyType, frequencyValue, startDate, reminderTime, " +
+                    "weeklyTarget, difficulty, status, notes, pausedRanges, archivedOn, sortOrder, createdAt, updatedAt, deleted, dirty) VALUES " +
+                    "('h1', 'u1', 'Read 20 min', '', 'LEARNING', 'book', 4285295615, 'DAILY', '', '2026-11-01', NULL, NULL, 'EASY', 'ACTIVE', '', '', NULL, 1, 0, 0, 0, 0)",
+            )
+            db.execSQL("INSERT INTO streak_shields (id, name, reason, festival, startDate, endDate, createdOn, themedChallenges, createdAt, updatedAt, deleted, dirty) " +
+                "VALUES ('s1', 'Pongal', 'FESTIVAL', 'PONGAL', '2027-01-14', '2027-01-17', '2027-01-10', 1, 1, 1, 0, 0)")
+            db.execSQL(
+                "INSERT INTO journal_entries (id, userId, date, mood, accomplished, learned, improve, gratitude, notes, createdAt, updatedAt, deleted, dirty) " +
+                    "VALUES ('j1', 'u1', '2026-12-01', 'GOOD', 'a', 'b', 'c', 'd', 'private', 0, 0, 0, 0)",
+            )
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).allowMainThreadQueries().build()
+        try {
+            val h = room.habits().getAll().single()
+            assertEquals("Read 20 min", h.title)
+            assertEquals(null, h.timerMinutes)
+            room.habits().upsert(h.copy(timerMinutes = 20))
+            assertEquals(20, room.habits().getAll().single().timerMinutes)
+            assertEquals("PONGAL", room.shields().getAll().single().festival)
+            assertEquals("private", room.journal().getAll().single().notes)
+            assertTrue(room.journalMedia().getAll().isEmpty())
+            room.journalMedia().upsert(JournalMediaEntity("m1", "2026-12-01", "PHOTO", "photo-1.jpg", 0, 5))
+            assertEquals("photo-1.jpg", room.journalMedia().forDate("2026-12-01").single().fileName)
+            assertEquals(3, room.openHelper.readableDatabase.version)
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test fun `v2 to v3 creates exactly the journal_media table and index from the exported v3 schema`() {
+        val name = "migration-shape-3.db"
+        createFromSchema(name, 2).close()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(3) {
+                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    ALL_MIGRATIONS.filter { m -> m.startVersion >= oldVersion && m.endVersion <= newVersion }.forEach { m -> m.migrate(db) }
+                }
+            }).build(),
+        )
+        val sdb = helper.writableDatabase
+        val expected = schema(3)["entities"]!!.jsonArray.first { e -> e.jsonObject["tableName"]!!.jsonPrimitive.content == "journal_media" }.jsonObject
+        val actualSql = sdb.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'journal_media'").use { c -> c.moveToFirst(); c.getString(0) }
+        assertEquals(expected["createSql"]!!.jsonPrimitive.content.replace("CREATE TABLE IF NOT EXISTS `\${TABLE_NAME}`", "CREATE TABLE `journal_media`"), actualSql)
+        val cols = sdb.query("PRAGMA table_info(habits)").use { c -> generateSequence { if (c.moveToNext()) c.getString(1) else null }.toList() }
+        assertEquals("timerMinutes", cols.last())
+        val index = sdb.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'journal_media'").use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+        assertEquals(listOf("index_journal_media_date"), index.filter { !it.startsWith("sqlite_autoindex") })
         helper.close()
     }
 }

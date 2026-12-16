@@ -46,6 +46,8 @@ data class HabitEntity(
     val updatedAt: Long,
     val deleted: Boolean = false,
     val dirty: Boolean = true,
+    /** Default countdown length in minutes (schema v3); null = no timer set. */
+    val timerMinutes: Int? = null,
 )
 
 /** One row per habit per day. The primary key makes duplicate completions impossible. */
@@ -170,4 +172,21 @@ data class StreakShieldEntity(
     val updatedAt: Long,
     val deleted: Boolean = false,
     val dirty: Boolean = true,
+)
+
+/**
+ * A photo or voice note on the journal entry for [date] (schema v3). Local only: the file sits in
+ * app-private storage (filesDir/journal_media), the row is never synced, and the folder isn't in
+ * the backup rules, so journal media never leaves the device.
+ */
+@Entity(tableName = "journal_media", indices = [Index("date")])
+data class JournalMediaEntity(
+    @PrimaryKey val id: String,
+    val date: String,
+    /** PHOTO or VOICE. */
+    val kind: String,
+    /** File name inside filesDir/journal_media. */
+    val fileName: String,
+    val durationMs: Long,
+    val createdAt: Long,
 )

@@ -12,6 +12,11 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.onepercent.designsystem.theme.Accent
 import com.onepercent.designsystem.theme.ThemeMode
+import com.onepercent.domain.logic.AvatarRules
+import com.onepercent.domain.logic.Gear
+import com.onepercent.domain.logic.PetColor
+import com.onepercent.domain.logic.SkinTone
+import com.onepercent.domain.logic.TimerSession
 import com.onepercent.domain.model.Entitlement
 import com.onepercent.domain.model.Goal
 import com.onepercent.domain.model.Plan
@@ -77,6 +82,14 @@ data class Settings(
     fun isPremium(now: Instant): Boolean = debugPremium || entitlement.isPremium(now)
 }
 
+/** Avatar choices (on this device). [gear] null means "auto": wear the best unlocked item per slot. */
+data class AvatarPrefs(
+    val skin: SkinTone = SkinTone.WARM,
+    val gear: Set<Gear>? = null,
+    val petColor: PetColor = PetColor.SUNNY,
+    val petName: String = AvatarRules.DEFAULT_PET_NAME,
+)
+
 @Singleton
 class SettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
     private object K {
@@ -112,6 +125,14 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         val invite = stringPreferencesKey("pending_invite")
         val askedPerm = booleanPreferencesKey("asked_perm")
         fun lastPull(collection: String) = longPreferencesKey("last_pull_$collection")
+        val timer = stringPreferencesKey("timer_session")
+        val avSkin = stringPreferencesKey("avatar_skin")
+        val avGear = stringSetPreferencesKey("avatar_gear")
+        val avCustom = booleanPreferencesKey("avatar_gear_custom")
+        val petColor = stringPreferencesKey("pet_color")
+        val petName = stringPreferencesKey("pet_name")
+        val coachDone = stringSetPreferencesKey("coach_done")
+        val ttsRate = stringPreferencesKey("tts_rate")
     }
 
     private fun time(s: String?, d: LocalTime) = s?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: d
@@ -196,6 +217,40 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     suspend fun lastPull(collection: String): Long = context.dataStore.data.first()[K.lastPull(collection)] ?: 0L
     suspend fun setLastPull(collection: String, at: Long) = context.dataStore.edit { it[K.lastPull(collection)] = at }
+
+    // ---------- Habit timer (one at a time) ----------
+
+    val timerSession: Flow<TimerSession?> = context.dataStore.data.map { TimerSession.decode(it[K.timer]) }
+
+    suspend fun setTimerSession(s: TimerSession?) = context.dataStore.edit { if (s == null) it.remove(K.timer) else it[K.timer] = s.encode() }
+
+    // ---------- Avatar & companion ----------
+
+    val avatar: Flow<AvatarPrefs> = context.dataStore.data.map { p ->
+        AvatarPrefs(
+            skin = p[K.avSkin]?.let { runCatching { SkinTone.valueOf(it) }.getOrNull() } ?: SkinTone.WARM,
+            gear = if (p[K.avCustom] == true) p[K.avGear].orEmpty().mapNotNull { runCatching { Gear.valueOf(it) }.getOrNull() }.toSet() else null,
+            petColor = p[K.petColor]?.let { runCatching { PetColor.valueOf(it) }.getOrNull() } ?: PetColor.SUNNY,
+            petName = p[K.petName] ?: AvatarRules.DEFAULT_PET_NAME,
+        )
+    }
+
+    suspend fun setSkin(skin: SkinTone) = context.dataStore.edit { it[K.avSkin] = skin.name }
+    suspend fun setGear(gear: Set<Gear>?) = context.dataStore.edit {
+        if (gear == null) { it.remove(K.avGear); it[K.avCustom] = false } else { it[K.avGear] = gear.map { g -> g.name }.toSet(); it[K.avCustom] = true }
+    }
+    suspend fun setPetColor(c: PetColor) = context.dataStore.edit { it[K.petColor] = c.name }
+    suspend fun setPetName(name: String) = context.dataStore.edit { it[K.petName] = AvatarRules.cleanPetName(name) }
+
+    // ---------- Guided coaching ----------
+
+    /** Finished lessons as `courseId|index|date` rows (see CoachingProgress). */
+    val coachDone: Flow<Set<String>> = context.dataStore.data.map { it[K.coachDone].orEmpty() }
+    suspend fun addCoachDone(row: String) = context.dataStore.edit { it[K.coachDone] = it[K.coachDone].orEmpty() + row }
+    suspend fun resetCoach(courseId: String) = context.dataStore.edit { p -> p[K.coachDone] = p[K.coachDone].orEmpty().filterNot { it.startsWith("$courseId|") }.toSet() }
+
+    val ttsRate: Flow<Float> = context.dataStore.data.map { it[K.ttsRate]?.toFloatOrNull() ?: 1f }
+    suspend fun setTtsRate(rate: Float) = context.dataStore.edit { it[K.ttsRate] = rate.coerceIn(0.5f, 2f).toString() }
 
     suspend fun clearAll() = context.dataStore.edit { it.clear() }
 }

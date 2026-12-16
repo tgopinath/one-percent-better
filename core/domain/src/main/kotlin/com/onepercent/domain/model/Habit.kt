@@ -68,6 +68,8 @@ data class Habit(
     /** First day the habit no longer counts (archive date). */
     val archivedOn: LocalDate? = null,
     val createdAt: Instant,
+    /** Minutes for the built-in countdown timer ("Read 20 min"); null means no default (stopwatch). */
+    val timerMinutes: Int? = null,
 )
 
 data class Completion(

@@ -67,6 +67,10 @@ import com.onepercent.app.ui.screens.progress.MonthlyAnalyticsScreen
 import com.onepercent.app.ui.screens.progress.ProgressScreen
 import com.onepercent.app.ui.screens.progress.WeeklyAnalyticsScreen
 import com.onepercent.app.ui.screens.shields.ShieldsScreen
+import com.onepercent.app.ui.screens.avatar.AvatarScreen
+import com.onepercent.app.ui.screens.coach.CoachScreen
+import com.onepercent.app.ui.screens.coach.LessonScreen
+import com.onepercent.app.ui.screens.timer.HabitTimerScreen
 import com.onepercent.app.ui.screens.social.FriendProfileScreen
 import com.onepercent.app.ui.screens.social.FriendsScreen
 import com.onepercent.app.ui.screens.social.GroupsScreen
@@ -92,6 +96,9 @@ fun NavHostController.openTarget(target: String) {
         target == "achievements" -> navigate(AchievementsRoute)
         target == "friends" -> navigate(FriendsRoute)
         target == "shields" -> navigate(ShieldsRoute)
+        target == "avatar" -> navigate(AvatarRoute)
+        target == "coach" -> navigate(CoachRoute)
+        target.startsWith("timer:") -> navigate(HabitTimerRoute(target.removePrefix("timer:")))
         target.startsWith("habit:") -> navigate(HabitDetailRoute(target.removePrefix("habit:")))
     }
 }
@@ -153,6 +160,7 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
                     onProfile = { nav.goTab(Tab.PROFILE) },
                     contentPadding = tabPad,
                     onShields = { nav.navigate(ShieldsRoute) },
+                    onTimer = { nav.navigate(HabitTimerRoute(it)) },
                 )
             }
             composable<HabitsRoute> {
@@ -164,7 +172,7 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
                     contentPadding = tabPad,
                 )
             }
-            composable<DiscoverRoute> { DiscoverScreen({ nav.navigate(ArticleRoute(it)) }, tabPad) }
+            composable<DiscoverRoute> { DiscoverScreen({ nav.navigate(ArticleRoute(it)) }, tabPad, onCoaching = { nav.navigate(CoachRoute) }) }
             composable<ProgressRoute> {
                 ProgressScreen(
                     onWeekly = { nav.navigate(WeeklyRoute) }, onMonthly = { nav.navigate(MonthlyRoute) },
@@ -178,15 +186,20 @@ fun AppNavHost(app: AppViewModel, pendingTarget: String?, onTargetHandled: () ->
                     onAchievements = { nav.navigate(AchievementsRoute) }, onPlans = { nav.navigate(PlansRoute) },
                     onFriends = { nav.navigate(FriendsRoute) }, onHelp = { nav.navigate(HelpRoute) }, contentPadding = tabPad,
                     onShields = { nav.navigate(ShieldsRoute) },
+                    onAvatar = { nav.navigate(AvatarRoute) },
                 )
             }
 
             composable<HabitEditRoute> { HabitEditScreen(back) }
             composable<HabitDetailRoute> { e ->
                 val id = e.toRoute<HabitDetailRoute>().habitId
-                HabitDetailScreen(back, { nav.navigate(HabitEditRoute(habitId = id)) }, { nav.navigate(HabitHistoryRoute(id)) })
+                HabitDetailScreen(back, { nav.navigate(HabitEditRoute(habitId = id)) }, { nav.navigate(HabitHistoryRoute(id)) }, { nav.navigate(HabitTimerRoute(id)) })
             }
             composable<HabitHistoryRoute> { HabitHistoryScreen(back) }
+            composable<HabitTimerRoute> { HabitTimerScreen(back) }
+            composable<AvatarRoute> { AvatarScreen(back) }
+            composable<CoachRoute> { CoachScreen(back, { c, i -> nav.navigate(LessonRoute(c, i)) }) }
+            composable<LessonRoute> { LessonScreen(back) }
 
             composable<ChallengeTodayRoute> { ChallengeTodayScreen(back, { nav.navigate(ChallengeDetailRoute(it)) }, { nav.navigate(ChallengeHistoryRoute) }, { nav.navigate(PlansRoute) }) }
             composable<ChallengeDetailRoute> { ChallengeDetailScreen(back) }

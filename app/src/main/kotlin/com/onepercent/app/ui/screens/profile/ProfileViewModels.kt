@@ -1,5 +1,7 @@
 package com.onepercent.app.ui.screens.profile
 
+import com.onepercent.app.ui.screens.avatar.AvatarData
+import com.onepercent.app.ui.screens.avatar.avatarData
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -60,6 +62,8 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<UiState<ProfileData>> = combine(auth.user, growth.snapshot, settings.settings) { u, s, prefs ->
         ProfileData(u, s, prefs, prefs.isPremium(time.now()))
     }.asUiState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState.Loading)
+
+    val avatar: StateFlow<AvatarData?> = avatarData(growth, settings).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val message = MutableStateFlow<String?>(null)
     val busy = MutableStateFlow(false)

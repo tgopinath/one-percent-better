@@ -21,6 +21,7 @@ import com.onepercent.domain.content.HabitColors
 import com.onepercent.domain.content.HabitIcons
 import com.onepercent.domain.content.HabitTemplates
 import com.onepercent.domain.logic.HabitStrength
+import com.onepercent.domain.logic.HabitTimer
 import com.onepercent.domain.logic.PeriodProgress
 import com.onepercent.domain.logic.Schedule
 import com.onepercent.domain.logic.Streak
@@ -93,6 +94,10 @@ data class HabitForm(
     val weeklyTarget: Int? = null,
     val difficulty: Difficulty = Difficulty.EASY,
     val notes: String = "",
+    /** Countdown length for the habit timer; null = off (stopwatch only). */
+    val timerMinutes: Int? = null,
+    /** True once the user picked a timer, so we stop suggesting one from the name. */
+    val timerTouched: Boolean = false,
     val titleError: String? = null,
     val error: String? = null,
     val saving: Boolean = false,
@@ -121,6 +126,7 @@ class HabitEditViewModel @Inject constructor(
                     template != null -> f.copy(
                         title = template.title, description = template.description, category = template.category, icon = template.icon,
                         difficulty = template.difficulty, reminder = template.suggestedTime, loading = false,
+                        timerMinutes = HabitTimer.minutesInTitle(template.title),
                     ).withFrequency(template.frequency)
                     else -> f.copy(loading = false)
                 }
@@ -131,7 +137,7 @@ class HabitEditViewModel @Inject constructor(
     private fun fromHabit(h: Habit) = HabitForm(
         id = h.id, title = h.title, description = h.description, category = h.category, icon = h.icon, color = h.color,
         startDate = h.startDate, reminder = h.reminderTime, weeklyTarget = h.weeklyTarget, difficulty = h.difficulty, notes = h.notes,
-        loading = false, original = h,
+        timerMinutes = h.timerMinutes, timerTouched = true, loading = false, original = h,
     ).withFrequency(h.frequency)
 
     private fun HabitForm.withFrequency(f: Frequency) = when (f) {
@@ -141,7 +147,13 @@ class HabitEditViewModel @Inject constructor(
         is Frequency.SelectedDates -> copy(kind = FrequencyKind.DATES, dates = f.dates)
     }
 
-    fun update(transform: (HabitForm) -> HabitForm) = _form.update { transform(it).copy(error = null) }
+    fun update(transform: (HabitForm) -> HabitForm) = _form.update { old ->
+        val f = transform(old).copy(error = null)
+        // "Read 20 min" suggests a 20-minute timer until the user chooses one themselves.
+        if (!f.timerTouched && f.title != old.title) f.copy(timerMinutes = HabitTimer.minutesInTitle(f.title)) else f
+    }
+
+    fun setTimer(minutes: Int?) = _form.update { it.copy(timerMinutes = minutes, timerTouched = true) }
 
     fun save(onDone: () -> Unit) {
         val f = _form.value
@@ -168,7 +180,7 @@ class HabitEditViewModel @Inject constructor(
             icon = f.icon, color = f.color, frequency = frequency, startDate = f.startDate, reminderTime = f.reminder,
             weeklyTarget = if (f.kind == FrequencyKind.TIMES) null else f.weeklyTarget, difficulty = f.difficulty,
             status = base?.status ?: HabitStatus.ACTIVE, notes = f.notes.trim(), pausedRanges = base?.pausedRanges.orEmpty(),
-            archivedOn = base?.archivedOn, createdAt = base?.createdAt ?: time.now(),
+            archivedOn = base?.archivedOn, createdAt = base?.createdAt ?: time.now(), timerMinutes = f.timerMinutes,
         )
         _form.update { it.copy(saving = true) }
         viewModelScope.launch {

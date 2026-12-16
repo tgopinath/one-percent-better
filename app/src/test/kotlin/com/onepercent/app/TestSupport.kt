@@ -15,6 +15,9 @@ import com.onepercent.app.data.prefs.SettingsStore
 import com.onepercent.app.data.repo.GrowthEngine
 import com.onepercent.app.data.repo.GrowthRepository
 import com.onepercent.app.data.repo.HabitRepository
+import com.onepercent.app.data.repo.JournalRepository
+import com.onepercent.app.data.media.JournalMediaRepository
+import com.onepercent.app.data.timer.TimerRepository
 import com.onepercent.app.data.repo.ShieldRepository
 import com.onepercent.app.data.sync.SyncScheduler
 import kotlinx.coroutines.runBlocking
@@ -49,4 +52,7 @@ class TestGraph {
     val habits = HabitRepository(db, time, growth, reminders, sync)
     val shields = ShieldRepository(db, time, growth, sync)
     val snapshots = GrowthRepository(db, settings, time)
+    val media = JournalMediaRepository(context, db, time)
+    val journal = JournalRepository(db, time, growth, sync, media)
+    val timers = TimerRepository(context, db, settings, habits, time)
 }

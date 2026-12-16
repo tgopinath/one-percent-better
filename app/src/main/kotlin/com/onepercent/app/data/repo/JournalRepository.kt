@@ -5,6 +5,7 @@ import com.onepercent.app.data.local.AppDatabase
 import com.onepercent.app.data.local.JournalEntity
 import com.onepercent.app.data.local.XpEventEntity
 import com.onepercent.app.data.local.toDomain
+import com.onepercent.app.data.media.JournalMediaRepository
 import com.onepercent.app.data.sync.SyncScheduler
 import com.onepercent.domain.logic.XpRules
 import com.onepercent.domain.model.JournalEntry
@@ -35,6 +36,7 @@ class JournalRepository @Inject constructor(
     private val time: TimeProvider,
     private val growth: GrowthEngine,
     private val sync: SyncScheduler,
+    private val media: JournalMediaRepository,
 ) {
     val entries: Flow<List<JournalEntry>> = db.journal().observeAll().map { l -> l.map { it.toDomain() } }
 
@@ -67,6 +69,7 @@ class JournalRepository @Inject constructor(
         val e = db.journal().getAll().firstOrNull { it.id == id } ?: return
         db.journal().upsert(e.copy(deleted = true, updatedAt = time.now().toEpochMilli(), dirty = true))
         db.xp().remove(XpRules.journalKey(LocalDate.parse(e.date)))
+        media.deleteForDate(LocalDate.parse(e.date))
         sync.requestSync()
     }
 }

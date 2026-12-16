@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.discover
 
+import com.onepercent.app.ui.screens.coach.CoachingCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,13 +53,14 @@ import com.onepercent.domain.content.Article
 import com.onepercent.domain.content.DiscoverSection
 
 @Composable
-fun DiscoverScreen(onOpen: (String) -> Unit, contentPadding: PaddingValues, vm: DiscoverViewModel = hiltViewModel()) {
+fun DiscoverScreen(onOpen: (String) -> Unit, contentPadding: PaddingValues, onCoaching: () -> Unit = {}, vm: DiscoverViewModel = hiltViewModel()) {
     val d by vm.state.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val only by vm.bookmarkedOnly.collectAsStateWithLifecycle()
     Scaffold(topBar = { OpTopBar("Discover") }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         val data = d ?: run { LoadingState(Modifier.padding(pad)); return@Scaffold }
         LazyColumn(Modifier.padding(top = pad.calculateTopPadding()), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            item { Box(Modifier.padding(horizontal = Spacing.gutter)) { CoachingCard(onCoaching) } }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     SelectChip("All", filter == null && !only, { vm.filter.value = null; vm.bookmarkedOnly.value = false })
