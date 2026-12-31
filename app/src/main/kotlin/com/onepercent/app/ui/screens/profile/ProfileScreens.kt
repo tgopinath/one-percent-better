@@ -351,14 +351,14 @@ fun SettingsScreen(
         onDismissRequest = { confirmSignOut = false },
         title = { Text("Sign out?") },
         text = { Text("Your data stays safe in your account. Unsynced changes made offline will be lost, so connect to the internet first.") },
-        confirmButton = { TextButton({ confirmSignOut = false; vm.signOut(onSignedOut) }) { Text("Sign out") } },
+        confirmButton = { TextButton({ confirmSignOut = false; com.baniantree.signin.GoogleSignIn.signedOut(context); vm.signOut(onSignedOut) }) { Text("Sign out") } },
         dismissButton = { TextButton({ confirmSignOut = false }) { Text("Cancel") } },
     )
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Delete everything?") },
         text = { Text("This permanently deletes your habits, history, journal and achievements${if (vm.cloud) " from this device and the cloud" else ""}. It can't be undone. Consider exporting your data first.") },
-        confirmButton = { TextButton({ confirmDelete = false; vm.deleteAccount(onSignedOut) }, enabled = !busy) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton({ confirmDelete = false; com.baniantree.signin.GoogleSignIn.signedOut(context); vm.deleteAccount(onSignedOut) }, enabled = !busy) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } },
     )
     if (showAbout) AlertDialog(

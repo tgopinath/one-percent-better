@@ -92,10 +92,15 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, error: Stri
 }
 
 @Composable
-private fun GoogleButton(vm: AuthViewModel, onDone: (AuthResult) -> Unit) {
+private fun GoogleButton(vm: AuthViewModel, onDone: (AuthResult) -> Unit, returningOnly: Boolean) {
     val clientId = vm.googleClientId ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Google sign-in by itself: no tap for someone who used it here before.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val token = com.baniantree.signin.autoGoogleIdToken(context, clientId, returningOnly = returningOnly)
+        if (token != null && !vm.form.value.loading) vm.google(token, onDone)
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text("  or  ", style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
@@ -131,7 +136,7 @@ fun RegisterScreen(onBack: () -> Unit, onSignIn: () -> Unit, onDone: (AuthResult
         }
         ErrorText(f.error)
         PrimaryButton(if (vm.cloud) "Create account" else "Create profile", { vm.register(onDone) }, Modifier.fillMaxWidth(), loading = f.loading)
-        GoogleButton(vm, onDone)
+        GoogleButton(vm, onDone, returningOnly = true) // new accounts accept the terms first
         if (vm.cloud) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             BodyText("Already have an account?")
             LinkButton("Sign in", onSignIn)
@@ -157,7 +162,7 @@ fun LoginScreen(onBack: () -> Unit, onForgot: () -> Unit, onRegister: () -> Unit
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LinkButton("Forgot password?", onForgot) }
         ErrorText(f.error)
         PrimaryButton("Sign in", { vm.signIn(onDone) }, Modifier.fillMaxWidth(), loading = f.loading)
-        GoogleButton(vm, onDone)
+        GoogleButton(vm, onDone, returningOnly = false)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             BodyText("New here?")
             LinkButton("Create an account", onRegister)
