@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.components
 
+import com.baniantree.lang.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,9 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -83,7 +84,7 @@ fun HabitCard(row: HabitRow, onToggle: () -> Unit, onOpen: () -> Unit, modifier:
                 row.strength?.let { pct ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Habit strength $pct percent" },
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Habit strength $pct percent") },
                     ) {
                         ProgressBar(pct / 100f, Modifier.width(72.dp), color = accent, height = 5.dp)
                         Text("$pct% strong", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary)
@@ -112,7 +113,7 @@ fun CompletionCheck(done: Boolean, color: Color, enabled: Boolean, label: String
         Modifier.size(40.dp).scale(scale).clip(CircleShape).background(bg)
             .border(2.dp, if (done) color else MaterialTheme.colorScheme.outline, CircleShape)
             .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
-            .semantics { contentDescription = label; stateDescription = if (done) "Done" else "Not done" },
+            .semantics { contentDescription = tr(label); stateDescription = tr(if (done) "Done" else "Not done") },
         contentAlignment = Alignment.Center,
     ) {
         if (done) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(22.dp))

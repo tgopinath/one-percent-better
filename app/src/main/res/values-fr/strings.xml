@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Devenez 1 % meilleur chaque jour.</string>
+    <string name="widget_today_label">Aujourd\'hui</string>
+    <string name="widget_today_description">Cochez les habitudes d\'aujourd\'hui, voyez vos séries et votre niveau.</string>
+    <string name="widget_habit_label">Habitude unique</string>
+    <string name="widget_habit_description">Une habitude, un tap pour la terminer, avec sa série.</string>
+    <string name="widget_preview_level">Niveau 3 · Constant</string>
+    <string name="widget_preview_habit_1">Lire 10 pages</string>
+    <string name="widget_preview_habit_2">Boire de l\'eau</string>
+    <string name="widget_preview_single">Méditer</string>
+    <string name="widget_preview_streak">série de 12 jours</string>
+</resources>

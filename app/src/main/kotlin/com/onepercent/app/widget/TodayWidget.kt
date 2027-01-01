@@ -1,5 +1,6 @@
 package com.onepercent.app.widget
 
+import com.baniantree.lang.tr
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
@@ -35,7 +36,7 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
+import com.baniantree.lang.widget.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.onepercent.app.MainActivity
@@ -120,7 +121,7 @@ private fun Header(m: TodayWidgetModel) {
         // Overall 1% streak.
         Row(
             GlanceModifier.background(ImageProvider(R.drawable.widget_pill)).padding(horizontal = 10.dp, vertical = 5.dp)
-                .semantics { contentDescription = "${m.overallStreak} day streak" },
+                .semantics { contentDescription = tr("${m.overallStreak} day streak") },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WIcon(R.drawable.ic_widget_flame, WColors.flame, 16.dp)
@@ -180,7 +181,7 @@ private fun HabitRowItem(h: WidgetHabit) {
             // The whole check area is the tap target (48dp tall row) for easy one-thumb use.
             Box(
                 GlanceModifier.clickable(actionRunCallback<ToggleHabitAction>(actionParametersOf(WidgetKeys.habitId to h.id)))
-                    .semantics { contentDescription = if (h.done) "${h.title}, done. Tap to undo." else "Mark ${h.title} done" },
+                    .semantics { contentDescription = tr(if (h.done) "${h.title}, done. Tap to undo." else "Mark ${h.title} done") },
                 contentAlignment = Alignment.Center,
             ) {
                 WIcon(if (h.done) R.drawable.ic_widget_check else R.drawable.ic_widget_circle, if (h.done) WColors.habit(h.color) else WColors.outline, 28.dp)

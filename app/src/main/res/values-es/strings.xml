@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Sé un 1% mejor cada día.</string>
+    <string name="widget_today_label">Hoy</string>
+    <string name="widget_today_description">Marca los hábitos de hoy, mira tus rachas y tu nivel.</string>
+    <string name="widget_habit_label">Un hábito</string>
+    <string name="widget_habit_description">Un hábito, un toque para completar, con su racha.</string>
+    <string name="widget_preview_level">Nivel 3 · Constante</string>
+    <string name="widget_preview_habit_1">Leer 10 páginas</string>
+    <string name="widget_preview_habit_2">Beber agua</string>
+    <string name="widget_preview_single">Meditar</string>
+    <string name="widget_preview_streak">racha de 12 días</string>
+</resources>

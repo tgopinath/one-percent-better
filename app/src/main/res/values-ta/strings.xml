@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">ஒவ்வொரு நாளும் 1% சிறந்தவராக மாறுங்கள்.</string>
+    <string name="widget_today_label">இன்று</string>
+    <string name="widget_today_description">இன்றைய பழக்கங்களைக் குறித்துக் கொள்ளுங்கள், உங்கள் தொடர் மற்றும் நிலையைத் தெரிந்துகொள்ளுங்கள்.</string>
+    <string name="widget_habit_label">ஒற்றை பழக்கம்</string>
+    <string name="widget_habit_description">ஒரு பழக்கம், பூர்த்தி செய்ய ஒரு டேப், அதன் தொடருடன்.</string>
+    <string name="widget_preview_level">நிலை 3 · நிலையானது</string>
+    <string name="widget_preview_habit_1">10 பக்கங்கள் வாசிக்கவும்</string>
+    <string name="widget_preview_habit_2">தண்ணீர் குடித்தல்</string>
+    <string name="widget_preview_single">தியானம்</string>
+    <string name="widget_preview_streak">12 நாள் தொடர்ச்சி</string>
+</resources>

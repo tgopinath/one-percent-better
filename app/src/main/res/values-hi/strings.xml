@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">हर दिन 1% बेहतर बनें।</string>
+    <string name="widget_today_label">आज</string>
+    <string name="widget_today_description">आज की आदतों को टिक करें, अपनी निरंतरता और अपना स्तर देखें।</string>
+    <string name="widget_habit_label">एक आदत</string>
+    <string name="widget_habit_description">एक आदत, पूरा करने के लिए एक टैप, उसकी निरंतरता के साथ।</string>
+    <string name="widget_preview_level">स्तर 3 · निरंतर</string>
+    <string name="widget_preview_habit_1">10 पृष्ठ पढ़ें</string>
+    <string name="widget_preview_habit_2">पानी पीना</string>
+    <string name="widget_preview_single">ध्यान करना</string>
+    <string name="widget_preview_streak">12 दिनों का स्ट्रीक</string>
+</resources>

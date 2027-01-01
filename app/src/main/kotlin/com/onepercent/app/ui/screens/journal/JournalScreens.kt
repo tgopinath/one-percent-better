@@ -1,5 +1,7 @@
 package com.onepercent.app.ui.screens.journal
 
+import com.baniantree.lang.asTyped
+import com.baniantree.lang.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,11 +41,11 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -161,7 +163,7 @@ private fun EntryCard(e: JournalEntry, media: Pair<Int, Int>?, onClick: () -> Un
             Column(Modifier.weight(1f)) {
                 Text(e.date.pretty(), style = MaterialTheme.typography.titleSmall)
                 val preview = listOf(e.accomplished, e.learned, e.gratitude, e.improve, e.notes).firstOrNull { it.isNotBlank() }
-                Text(preview ?: (e.mood?.label ?: ""), style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary, maxLines = 2)
+                Text(asTyped(preview ?: tr(e.mood?.label ?: "")), style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary, maxLines = 2)
                 if (media != null && media.first + media.second > 0) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (media.first > 0) { Icon(Icons.Rounded.PhotoLibrary, "Photos", Modifier.size(14.dp), tint = OnePercentTheme.colors.textSecondary); Text(" ${media.first}   ", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary) }
                     if (media.second > 0) { Icon(Icons.Rounded.Mic, "Voice notes", Modifier.size(14.dp), tint = OnePercentTheme.colors.textSecondary); Text(" ${media.second}", style = MaterialTheme.typography.labelSmall, color = OnePercentTheme.colors.textSecondary) }
@@ -233,7 +235,7 @@ fun JournalDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, vm: Journa
                     "What I accomplished" to e.accomplished, "What I learned" to e.learned,
                     "What I'd improve tomorrow" to e.improve, "Grateful for" to e.gratitude, "Notes" to e.notes,
                 ).filter { it.second.isNotBlank() }.forEach { (label, text) ->
-                    OpCard(Modifier.fillMaxWidth()) { Column { Text(label, style = MaterialTheme.typography.titleSmall); Text(text, style = MaterialTheme.typography.bodyLarge) } }
+                    OpCard(Modifier.fillMaxWidth()) { Column { Text(label, style = MaterialTheme.typography.titleSmall); Text(asTyped(text), style = MaterialTheme.typography.bodyLarge) } }
                 }
                 DetailMedia(attachments, playing, vm)
                 SecondaryButton("Edit entry", { onEdit(e.date.toString()) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Edit)

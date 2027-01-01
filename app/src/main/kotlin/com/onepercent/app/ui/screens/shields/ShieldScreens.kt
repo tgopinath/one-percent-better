@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.shields
 
+import com.baniantree.lang.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -38,7 +39,7 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -101,7 +102,7 @@ fun ShieldsScreen(onBack: () -> Unit, vm: ShieldViewModel = hiltViewModel()) {
     val message by vm.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var confirmEnd by remember { mutableStateOf<StreakShield?>(null) }
-    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.messageShown() } }
+    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(tr(it)); vm.messageShown() } }
 
     Scaffold(
         topBar = { OpTopBar("Streak shields", onBack) },

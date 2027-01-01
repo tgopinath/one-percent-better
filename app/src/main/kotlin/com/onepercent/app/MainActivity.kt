@@ -1,5 +1,6 @@
 package com.onepercent.app
 
+import com.baniantree.lang.KeepLayout
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -42,9 +43,11 @@ class MainActivity : ComponentActivity() {
             // Premium accents fall back to Violet if the subscription lapses.
             val accent = s?.accent?.takeIf { !it.premium || premium } ?: Accent.VIOLET
             OnePercentTheme(mode = s?.themeMode ?: ThemeMode.SYSTEM, accent = accent) {
+                KeepLayout {
                 AppNavHost(app, target) { pendingTarget.value = null }
                 celebration?.let { c ->
                     CelebrationDialog(c, onShare = { card -> scope.launch { startActivity(app.shareIntent(card)) } }, onDismiss = app::dismissCelebration)
+                }
                 }
             }
         }

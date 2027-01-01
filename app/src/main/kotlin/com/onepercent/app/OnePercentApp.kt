@@ -1,5 +1,6 @@
 package com.onepercent.app
 
+import com.baniantree.lang.Lang
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -31,6 +32,7 @@ class OnePercentApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.init(this)
         NotificationHelper.createChannels(this)
         if (firebase.isConfigured) {
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = !BuildConfig.DEBUG

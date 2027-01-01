@@ -1,5 +1,6 @@
 package com.onepercent.app.data.coach
 
+import com.baniantree.lang.tr
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -23,11 +24,13 @@ class Narrator(context: Context) {
 
     private var parts: List<String> = emptyList()
     private var rate = 1f
+    /** No voice for the app language on this phone: the English text is read instead. */
+    private var english = false
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { code ->
         if (code != TextToSpeech.SUCCESS) { _status.value = Status.UNAVAILABLE; return@TextToSpeech }
         val lang = engine().setLanguage(Locale.getDefault()).let { r ->
-            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) engine().setLanguage(Locale.US) else r
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { english = true; engine().setLanguage(Locale.US) } else r
         }
         _status.value = if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) Status.UNAVAILABLE else Status.READY
     }
@@ -54,7 +57,7 @@ class Narrator(context: Context) {
         parts = paragraphs
         tts.setSpeechRate(rate)
         paragraphs.forEachIndexed { i, text ->
-            if (i >= from) tts.speak(text, if (i == from) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, i.toString())
+            if (i >= from) tts.speak(if (english) text else tr(text), if (i == from) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, i.toString())
         }
     }
 

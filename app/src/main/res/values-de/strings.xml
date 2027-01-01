@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Werde jeden Tag 1 % besser.</string>
+    <string name="widget_today_label">Heute</string>
+    <string name="widget_today_description">Hake die heutigen Gewohnheiten ab, sieh dir deine Streaks und dein Level an.</string>
+    <string name="widget_habit_label">Einzelne Gewohnheit</string>
+    <string name="widget_habit_description">Eine Gewohnheit, ein Tipp zum Abschließen, inklusive Streak.</string>
+    <string name="widget_preview_level">Level 3 · Beständig</string>
+    <string name="widget_preview_habit_1">10 Seiten lesen</string>
+    <string name="widget_preview_habit_2">Wasser trinken</string>
+    <string name="widget_preview_single">Meditieren</string>
+    <string name="widget_preview_streak">12-Tage-Streak</string>
+</resources>

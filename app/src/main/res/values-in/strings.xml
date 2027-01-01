@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Menjadi 1% lebih baik setiap hari.</string>
+    <string name="widget_today_label">Hari ini</string>
+    <string name="widget_today_description">Centang kebiasaan hari ini, lihat streak dan level Anda.</string>
+    <string name="widget_habit_label">Satu kebiasaan</string>
+    <string name="widget_habit_description">Satu kebiasaan, satu ketukan untuk selesai, beserta streak-nya.</string>
+    <string name="widget_preview_level">Level 3 · Konsisten</string>
+    <string name="widget_preview_habit_1">Baca 10 halaman</string>
+    <string name="widget_preview_habit_2">Minum air</string>
+    <string name="widget_preview_single">Meditasi</string>
+    <string name="widget_preview_streak">streak 12 hari</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Seja 1% melhor todos os dias.</string>
+    <string name="widget_today_label">Hoje</string>
+    <string name="widget_today_description">Marque os hábitos de hoje, veja suas sequências e seu nível.</string>
+    <string name="widget_habit_label">Hábito único</string>
+    <string name="widget_habit_description">Um hábito, um toque para concluir, com sua sequência.</string>
+    <string name="widget_preview_level">Nível 3 · Constante</string>
+    <string name="widget_preview_habit_1">Ler 10 páginas</string>
+    <string name="widget_preview_habit_2">Beber água</string>
+    <string name="widget_preview_single">Meditar</string>
+    <string name="widget_preview_streak">sequência de 12 dias</string>
+</resources>

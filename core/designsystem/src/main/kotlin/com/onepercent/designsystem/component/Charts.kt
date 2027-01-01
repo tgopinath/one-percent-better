@@ -1,5 +1,6 @@
 package com.onepercent.designsystem.component
 
+import com.baniantree.lang.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +57,7 @@ fun ProgressRing(
     val anim = remember { Animatable(0f) }
     LaunchedEffect(progress) { anim.animateTo(progress.coerceIn(0f, 1f), tween(900, easing = FastOutSlowInEasing)) }
     val track = OnePercentTheme.colors.track
-    Box(modifier.size(size).semantics { contentDescription = "${(progress * 100).toInt()} percent" }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).semantics { contentDescription = tr("${(progress * 100).toInt()} percent") }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val s = stroke.toPx()
             val arcSize = Size(this.size.width - s, this.size.height - s)
@@ -82,7 +83,7 @@ fun BarChart(data: List<BarDatum>, modifier: Modifier = Modifier, height: Dp = 1
             val h by animateFloatAsState(d.value.coerceIn(0f, 1f), tween(700, delayMillis = i * 40), label = "bar")
             Column(
                 Modifier.weight(1f).fillMaxHeight().then(if (onBarClick != null) Modifier.clickable { onBarClick(i) } else Modifier)
-                    .semantics { contentDescription = "${d.label}: ${(d.value * 100).toInt()} percent" },
+                    .semantics { contentDescription = tr("${d.label}: ${(d.value * 100).toInt()} percent") },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -133,7 +134,7 @@ fun MonthHeatmap(
                                 .then(if (lvl < 0) Modifier.background(OnePercentTheme.colors.track.copy(alpha = 0.4f)) else Modifier)
                                 .then(if (isMarked) Modifier.border(2.dp, markColor, RoundedCornerShape(8.dp)) else Modifier)
                                 .then(if (onDayClick != null) Modifier.clickable { onDayClick(day) } else Modifier)
-                                .semantics { contentDescription = "Day $day, level $lvl" + if (isMarked) ", shielded" else "" },
+                                .semantics { contentDescription = tr("Day $day, level $lvl" + if (isMarked) ", shielded" else "") },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

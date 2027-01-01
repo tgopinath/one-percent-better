@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">매일 1%씩 더 나아지세요.</string>
+    <string name="widget_today_label">오늘</string>
+    <string name="widget_today_description">오늘의 습관을 체크하고, 스트릭과 레벨을 확인하세요.</string>
+    <string name="widget_habit_label">단일 습관</string>
+    <string name="widget_habit_description">습관 하나, 탭 한 번으로 완료 및 스트릭 확인 가능.</string>
+    <string name="widget_preview_level">레벨 3 · 꾸준함</string>
+    <string name="widget_preview_habit_1">10페이지 읽기</string>
+    <string name="widget_preview_habit_2">물 마시기</string>
+    <string name="widget_preview_single">명상</string>
+    <string name="widget_preview_streak">12일 연속</string>
+</resources>

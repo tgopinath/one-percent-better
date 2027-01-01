@@ -1,5 +1,9 @@
 package com.onepercent.app.ui.screens.profile
 
+import com.baniantree.lang.Lang
+import com.baniantree.lang.LanguageDialog
+import com.baniantree.lang.asTyped
+import androidx.compose.material.icons.rounded.Language
 import com.onepercent.app.ui.screens.avatar.AvatarProfileCard
 import android.app.Activity
 import android.content.Intent
@@ -51,12 +55,12 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -188,7 +192,7 @@ fun ProfileScreen(
                     ProfilePhoto(u?.photoPath, u?.name.orEmpty(), 76.dp)
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(u?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall)
+                            Text(asTyped(u?.name.orEmpty()), style = MaterialTheme.typography.headlineSmall)
                             if (d.isPremium) Icon(Icons.Rounded.WorkspacePremium, "Premium", tint = OnePercentTheme.colors.warning, modifier = Modifier.padding(start = 6.dp))
                         }
                         if (!u?.email.isNullOrBlank()) BodyText(u!!.email)
@@ -287,6 +291,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var pickLanguage by remember { mutableStateOf(false) }
+    if (pickLanguage) LanguageDialog { pickLanguage = false }
     var showAbout by remember { mutableStateOf(false) }
     Scaffold(topBar = { OpTopBar("Settings", onBack) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         StateContent(state, modifier = Modifier.padding(pad)) { d ->
@@ -328,6 +334,7 @@ fun SettingsScreen(
                 Group {
                     SettingRow(Icons.Rounded.Edit, "Edit profile", onClick = onEditProfile)
                     SettingRow(Icons.Rounded.Notifications, "Notifications", if (s.notifications.enabled) s.notifications.frequency.label else "Off", onClick = onNotifications)
+                    SettingRow(Icons.Rounded.Language, "Language", Lang.currentName, onClick = { pickLanguage = true })
                     SettingRow(Icons.Rounded.Shield, "Privacy", if (s.privacy.profileVisible) "Sharing with friends" else "Private", onClick = onPrivacy)
                     SettingRow(Icons.Rounded.WorkspacePremium, "Subscription", if (d.isPremium) "Premium" else "Free plan", onClick = onPlans)
                     SettingRow(Icons.Rounded.HelpOutline, "Help & support", onClick = onHelp)

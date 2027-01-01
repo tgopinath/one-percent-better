@@ -106,9 +106,9 @@ fun moodColor(m: Mood): Color = when (m) {
     Mood.DIFFICULT -> Color(0xFFEF5350)
 }
 
-private val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-private val dateFmt = DateTimeFormatter.ofPattern("EEEE, d MMMM")
-private val shortDateFmt = DateTimeFormatter.ofPattern("d MMM yyyy")
+private val timeFmt: DateTimeFormatter get() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+private val dateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+private val shortDateFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 fun LocalTime.pretty(): String = format(timeFmt)
 fun LocalDate.pretty(): String = format(dateFmt)

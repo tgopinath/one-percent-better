@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.avatar
 
+import com.baniantree.lang.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -52,18 +53,18 @@ fun outfitColor(level: Level): Color = when (level) {
 @Composable
 fun AvatarFigure(look: AvatarLook, modifier: Modifier = Modifier, size: Dp = 200.dp) {
     val desc = "Your avatar at ${look.level.title} level" + if (look.gear.isEmpty()) "" else ", wearing " + look.gear.values.joinToString { it.label.lowercase() }
-    Canvas(modifier.size(size).semantics { contentDescription = desc }) { drawAvatar(look) }
+    Canvas(modifier.size(size).semantics { contentDescription = tr(desc) }) { drawAvatar(look) }
 }
 
 @Composable
 fun PetFigure(stage: PetStage, color: PetColor, mood: PetMood, modifier: Modifier = Modifier, size: Dp = 120.dp, name: String = "") {
-    Canvas(modifier.size(size).semantics { contentDescription = "$name the ${stage.label.lowercase()}, feeling ${mood.name.lowercase()}" }) { drawPet(stage, Color(color.argb), mood) }
+    Canvas(modifier.size(size).semantics { contentDescription = tr("$name the ${stage.label.lowercase()}, feeling ${mood.name.lowercase()}") }) { drawPet(stage, Color(color.argb), mood) }
 }
 
 /** Avatar with the companion at its feet, for profile cards. */
 @Composable
 fun AvatarWithPet(look: AvatarLook, modifier: Modifier = Modifier, size: Dp = 200.dp) {
-    Canvas(modifier.size(size).semantics { contentDescription = "Your avatar (${look.level.title}) with ${look.petName} the ${look.petStage.label.lowercase()}" }) {
+    Canvas(modifier.size(size).semantics { contentDescription = tr("Your avatar (${look.level.title}) with ${look.petName} the ${look.petStage.label.lowercase()}") }) {
         drawAvatar(look, scale = 0.86f, dx = -0.07f)
         val petBox = this.size.width * 0.42f
         translateTo(Offset(this.size.width * 0.58f, this.size.height - petBox)) {

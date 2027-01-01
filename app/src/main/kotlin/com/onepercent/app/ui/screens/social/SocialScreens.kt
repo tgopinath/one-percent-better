@@ -1,5 +1,7 @@
 package com.onepercent.app.ui.screens.social
 
+import com.baniantree.lang.asTyped
+import com.baniantree.lang.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -29,11 +31,11 @@ import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -127,7 +129,7 @@ fun FriendsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onGroups: () -> 
                                 OpCard(Modifier.fillMaxWidth(), padding = PaddingValues(Spacing.sm)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                         Avatar(f.profile?.name ?: "?")
-                                        Text(f.profile?.name ?: "Someone", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                        Text(asTyped(f.profile?.name ?: tr("Someone")), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                         TextButton({ vm.respond(f.friendship.id, false) }) { Text("Decline") }
                                         TextButton({ vm.respond(f.friendship.id, true) }) { Text("Accept") }
                                     }
@@ -141,7 +143,7 @@ fun FriendsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onGroups: () -> 
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                     Avatar(f.profile?.name ?: "?")
                                     Column(Modifier.weight(1f)) {
-                                        Text(f.profile?.name ?: "Friend", style = MaterialTheme.typography.titleSmall)
+                                        Text(asTyped(f.profile?.name ?: tr("Friend")), style = MaterialTheme.typography.titleSmall)
                                         Text(listOfNotNull(f.profile?.level, f.profile?.streak?.let { "$it-day streak" }).joinToString(" · ").ifBlank { "Progress private" }, style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
                                     }
                                 }
@@ -165,7 +167,7 @@ fun FriendProfileScreen(onBack: () -> Unit, vm: FriendProfileViewModel = hiltVie
             if (p == null) { EmptyState(Icons.Rounded.PersonOff, "Profile is private", "This person hasn't shared their progress.", Modifier.padding(pad)); return@StateContent }
             Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(Spacing.gutter), verticalArrangement = Arrangement.spacedBy(Spacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
                 Avatar(p.name, size = 88.dp)
-                Text(p.name, style = MaterialTheme.typography.headlineSmall)
+                Text(asTyped(p.name), style = MaterialTheme.typography.headlineSmall)
                 p.level?.let { Tag(it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     StatTile("Streak", p.streak?.toString() ?: "—", Modifier.weight(1f))
@@ -227,7 +229,7 @@ fun GroupsScreen(onBack: () -> Unit, vm: GroupsViewModel = hiltViewModel()) {
                         groups.forEach { g ->
                             OpCard(Modifier.fillMaxWidth()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(g.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(asTyped(g.name), style = MaterialTheme.typography.titleMedium)
                                     BodyText("${g.members.size} member${if (g.members.size == 1) "" else "s"} · Code ${g.inviteCode}")
                                     Row {
                                         TextButton({ copy(context, g.inviteCode) }) { Text("Copy code") }
@@ -263,7 +265,7 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text(when (i) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> "${i + 1}" }, Modifier.width(32.dp), style = MaterialTheme.typography.titleMedium)
                                 Avatar(r.name, size = 36.dp)
-                                Text(if (r.isMe) "${r.name} (you)" else r.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                Text(asTyped(if (r.isMe) "${r.name} ${tr("(you)")}" else r.name), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 Text("${r.weeklyXp} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             }
                         }

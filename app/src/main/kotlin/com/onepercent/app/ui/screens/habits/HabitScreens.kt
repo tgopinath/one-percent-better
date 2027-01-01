@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.habits
 
+import com.baniantree.lang.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,14 +43,14 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -454,9 +455,9 @@ private fun StrengthCard(d: HabitDetailData, accent: Color) {
                         style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary,
                     )
                 }
-                Text("$pct%", style = MaterialTheme.typography.headlineMedium, color = accent, modifier = Modifier.semantics { contentDescription = "Habit strength $pct percent" })
+                Text("$pct%", style = MaterialTheme.typography.headlineMedium, color = accent, modifier = Modifier.semantics { contentDescription = tr("Habit strength $pct percent") })
             }
-            TrendLine(d.strengthTrend, Modifier.semantics { contentDescription = "Habit strength over the last 60 days" }, height = 84.dp, color = accent)
+            TrendLine(d.strengthTrend, Modifier.semantics { contentDescription = tr("Habit strength over the last 60 days") }, height = 84.dp, color = accent)
             Text(HabitStrength.EXPLAINER, style = MaterialTheme.typography.bodySmall, color = OnePercentTheme.colors.textSecondary)
         }
     }

@@ -1,5 +1,6 @@
 package com.onepercent.app.data.export
 
+import com.baniantree.lang.tr
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -55,14 +56,14 @@ class ShareCardRenderer @Inject constructor(@ApplicationContext private val cont
         c.drawText("1% Better", 240f, 180f, word)
 
         val head = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xDDFFFFFF.toInt(); textSize = 52f; typeface = regular }
-        drawWrapped(c, card.headline, 90f, 470f, w - 180f, head, 64f)
+        drawWrapped(c, tr(card.headline), 90f, 470f, w - 180f, head, 64f)
         val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 230f; typeface = bold }
-        c.drawText(card.big, 80f, 780f, big)
+        c.drawText(tr(card.big), 80f, 780f, big)
         val cap = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 64f; typeface = bold }
-        drawWrapped(c, card.caption, 90f, 900f, w - 180f, cap, 80f)
+        drawWrapped(c, tr(card.caption), 90f, 900f, w - 180f, cap, 80f)
 
         val foot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt(); textSize = 40f; typeface = regular }
-        c.drawText("Becoming 1% better every day.", 90f, h - 110f, foot)
+        c.drawText(tr("Becoming 1% better every day."), 90f, h - 110f, foot)
 
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         val file = File(dir, "1percent-card.png")
@@ -73,18 +74,20 @@ class ShareCardRenderer @Inject constructor(@ApplicationContext private val cont
             Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, "${card.caption} #1PercentBetter")
+                putExtra(Intent.EXTRA_TEXT, "${tr(card.caption)} #1PercentBetter")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
-            "Share your progress",
+            tr("Share your progress"),
         )
     }
 
     private fun drawWrapped(c: Canvas, text: String, x: Float, y: Float, maxW: Float, paint: Paint, lineH: Float) {
         var line = ""
         var yy = y
-        for (word in text.split(" ")) {
-            val test = if (line.isEmpty()) word else "$line $word"
+        // Chinese and Japanese have no spaces, so they wrap between any two characters.
+        val cjk = text.any { it in '\u3040'..'\u9fff' }
+        for (word in if (cjk) text.map { it.toString() } else text.split(" ")) {
+            val test = if (line.isEmpty()) word else if (cjk) line + word else "$line $word"
             if (paint.measureText(test) > maxW && line.isNotEmpty()) { c.drawText(line, x, yy, paint); yy += lineH; line = word } else line = test
         }
         if (line.isNotEmpty()) c.drawText(line, x, yy, paint)

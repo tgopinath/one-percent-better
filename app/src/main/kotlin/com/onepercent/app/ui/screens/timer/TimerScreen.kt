@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.timer
 
+import com.baniantree.lang.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +21,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -200,7 +201,7 @@ fun HabitTimerScreen(onBack: () -> Unit, vm: TimerViewModel = hiltViewModel()) {
 
 @Composable
 private fun TimeText(time: String, caption: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; contentDescription = "$time, $caption" }) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; contentDescription = tr("$time, $caption") }) {
         Text(time, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"))
         Text(caption, style = MaterialTheme.typography.labelLarge, color = OnePercentTheme.colors.textSecondary)
     }

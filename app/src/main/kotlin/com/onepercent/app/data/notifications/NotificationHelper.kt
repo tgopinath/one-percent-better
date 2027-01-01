@@ -1,5 +1,6 @@
 package com.onepercent.app.data.notifications
 
+import com.baniantree.lang.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,10 +24,10 @@ object NotificationHelper {
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         listOf(
-            NotificationChannel(CH_REMINDERS, "Habit reminders", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Reminders at the time you set for each habit" },
-            NotificationChannel(CH_NUDGES, "Daily nudges", NotificationManager.IMPORTANCE_LOW).apply { description = "Morning, afternoon and evening check-ins" },
-            NotificationChannel(CH_STREAKS, "Streaks & achievements", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel(CH_SOCIAL, "Friends & groups", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CH_REMINDERS, tr("Habit reminders"), NotificationManager.IMPORTANCE_DEFAULT).apply { description = tr("Reminders at the time you set for each habit") },
+            NotificationChannel(CH_NUDGES, tr("Daily nudges"), NotificationManager.IMPORTANCE_LOW).apply { description = tr("Morning, afternoon and evening check-ins") },
+            NotificationChannel(CH_STREAKS, tr("Streaks & achievements"), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CH_SOCIAL, tr("Friends & groups"), NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach(nm::createNotificationChannel)
     }
 
@@ -44,9 +45,9 @@ object NotificationHelper {
         val n = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF6C63FF.toInt())
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(tr(title))
+            .setContentText(tr(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr(text)))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()

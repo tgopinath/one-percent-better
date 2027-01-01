@@ -1,5 +1,6 @@
 package com.onepercent.app.ui.screens.avatar
 
+import com.baniantree.lang.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,12 +22,12 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.baniantree.lang.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -238,7 +239,7 @@ private fun Swatch(color: Color, selected: Boolean, label: String, onClick: () -
     Box(
         Modifier.size(40.dp).clip(CircleShape).background(color)
             .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(onClick = onClick).semantics { contentDescription = label; this.selected = selected; role = Role.RadioButton },
+            .clickable(onClick = onClick).semantics { contentDescription = tr(label); this.selected = selected; role = Role.RadioButton },
         contentAlignment = Alignment.Center,
     ) { if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
 }

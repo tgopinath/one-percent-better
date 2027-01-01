@@ -1,5 +1,6 @@
 package com.onepercent.app.widget
 
+import com.baniantree.lang.tr
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import com.baniantree.lang.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,7 +58,7 @@ import androidx.glance.semantics.semantics
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
+import com.baniantree.lang.widget.Text
 import androidx.glance.text.TextAlign
 import com.onepercent.app.MainActivity
 import com.onepercent.app.R
@@ -129,7 +130,7 @@ private fun HabitContent(habitId: String?, m: SingleHabitModel?) {
         val toggle = if (m.canToggle) GlanceModifier.clickable(actionRunCallback<ToggleHabitAction>(actionParametersOf(WidgetKeys.habitId to m.id))) else GlanceModifier
         val button = @Composable {
             Box(
-                toggle.semantics { contentDescription = if (done) "${m.title}, done today. Tap to undo." else "Mark ${m.title} done" },
+                toggle.semantics { contentDescription = tr(if (done) "${m.title}, done today. Tap to undo." else "Mark ${m.title} done") },
                 contentAlignment = Alignment.Center,
             ) {
                 WIcon(

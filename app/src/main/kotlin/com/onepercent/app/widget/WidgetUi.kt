@@ -1,5 +1,6 @@
 package com.onepercent.app.widget
 
+import com.baniantree.lang.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -54,7 +55,7 @@ val CaptionStyle get() = wText(11.sp, WColors.textSecondary)
 
 @Composable
 fun WIcon(res: Int, tint: ColorProvider, size: Dp, description: String? = null, modifier: GlanceModifier = GlanceModifier) {
-    Image(ImageProvider(res), contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))
+    Image(ImageProvider(res), contentDescription = tr(description), colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))
 }
 
 fun streakLabel(n: Int, weekly: Boolean): String = if (weekly) "${n}w" else "$n"
